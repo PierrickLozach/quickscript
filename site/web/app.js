@@ -186,6 +186,14 @@ export function renderSummary(md, box) {
       frag.append(inline(el("p", { class: /^#{1,6}\s/.test(line) ? "sub" : null }), line.replace(/^#{1,6}\s+/, "")));
     }
   }
+  // the gist written as a first bullet, without the bold label the other points have: a paragraph
+  // (in the same list as the points, or in a list of its own before them)
+  const ul = frag.firstChild;
+  const next = ul && ul.nodeName === "UL" && (ul.children[1] || (ul.nextSibling?.nodeName === "UL" && ul.nextSibling.children[0]));
+  if (next && ul.children[0].firstChild?.nodeName !== "STRONG" && next.firstChild?.nodeName === "STRONG") {
+    const p = el("p"); p.append(...ul.children[0].childNodes); ul.children[0].remove(); frag.insertBefore(p, ul);
+    if (!ul.children.length) ul.remove();
+  }
   box.replaceChildren(frag);
 }
 const INLINE = /\*\*(.+?)\*\*|[[(]((?:\d{1,2}:)?\d{1,2}:\d{2})[\])]/g;

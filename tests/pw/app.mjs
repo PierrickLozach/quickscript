@@ -14,7 +14,7 @@ for (let i = 0; i < 60; i++) segments.push([i * 4000 + 500, i % 5 === 4 ? `Sente
 const transcript = (id, track = ".en") => ({ id, title: id === ID ? "A test video <b>bold</b>" : "Second video", channel: "Test channel", seconds: 245, track,
   tracks: [{ key: ".en", code: "en", name: "English", auto: false }, { key: "a.fr", code: "fr", name: "French", auto: true }],
   segments: track === "a.fr" ? [[0, "bonjour tout le monde"], [5000, "deuxième ligne"]] : segments });
-const HOSTILE = 'The gist of the <img src=x onerror="window.__xss=1"> video, see javascript:alert(1).\n\n' +
+const HOSTILE = '- The gist of the <img src=x onerror="window.__xss=1"> video, see javascript:alert(1).\n\n' +
   "- **First point:** something said at the start. [0:04]\n- **Second point:** <script>window.__xss=2</script> more [1:05].\n* **Third:** in a long video (2:03:04)\n";
 
 for (const [label, launch] of Object.entries(engines)) {
@@ -61,6 +61,7 @@ for (const [label, launch] of Object.entries(engines)) {
   ok((await page.textContent("#sum")).includes('<img src=x onerror="window.__xss=1">'), "hostile summary: shown as plain text");
   ok(!/\[1:05\]\./.test(await page.textContent("#sum li:nth-child(2)")) , "stray full stop after a timestamp dropped");
   ok((await page.textContent("#sumNote")).includes("AI"), "AI note under the summary");
+  ok(await page.locator("#sum > p").first().textContent().then((t) => t.startsWith("The gist")), "gist written as a bullet shown as a paragraph");
 
   await page.locator("#sum .ts").nth(1).click();
   const src = await page.locator("#player iframe").getAttribute("src");

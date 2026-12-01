@@ -17,7 +17,6 @@
   "footer_source": "Source code",
   "footer_free": "Free software (AGPL)",
   "footer_not_affiliated": "Not affiliated with YouTube or Google.",
-
   "home_title": "YouTube transcript and AI summary, free – {{name}}",
   "home_description": "Paste a YouTube link to read the video's full transcript and a short AI summary with clickable timestamps. Free, no account, in 12 languages. Copy or download as TXT or SRT.",
   "h1": "YouTube transcript & AI summary",
@@ -33,14 +32,31 @@
   "how_3": "Copy it or download it as a text file or SRT subtitles, with or without timestamps.",
   "faq_title": "Questions",
   "faq": [
-    ["Is it free?", "Yes. There is no account, no subscription and no limit for normal use. The site shows no ads and does not track you."],
-    ["Which videos work?", "Any public YouTube video that has subtitles: typed by its author or automatic. Most videos with speech have automatic subtitles. Private, members-only and age-restricted videos cannot be read, nor a live stream before it ends."],
-    ["In which language is the summary?", "In the site's language by default, whatever the video's language. You can pick any of 12 languages above the summary. The transcript stays in the language of the subtitles; when a video has several, choose one in the Transcript tab."],
-    ["Can I trust the summary?", "It is written by an AI from the transcript and is usually accurate, but it can miss a nuance or get a detail wrong, especially with automatic subtitles. Every point links to the moment of the video it comes from, so you can check it in one click."],
-    ["Can I download the transcript?", "Yes: copy it, or download it as a TXT file (with or without timestamps) or as SRT subtitles that video players and editors open."],
-    ["Do you keep the videos I look at?", "No account, no history on our side. The list of your recent videos is kept in your own browser only, and you can clear it at any time. See the privacy page for details."]
+    [
+      "Is it free?",
+      "Yes. There is no account, no subscription and no limit for normal use. The site shows no ads and does not track you."
+    ],
+    [
+      "Which videos work?",
+      "Any public YouTube video that has subtitles: typed by its author or automatic. Most videos with speech have automatic subtitles. Private, members-only and age-restricted videos cannot be read, nor a live stream before it ends."
+    ],
+    [
+      "In which language is the summary?",
+      "In the site's language by default, whatever the video's language. You can pick any of 12 languages above the summary. The transcript stays in the language of the subtitles; when a video has several, choose one in the Transcript tab."
+    ],
+    [
+      "Can I trust the summary?",
+      "It is written by an AI from the transcript and is usually accurate, but it can miss a nuance or get a detail wrong, especially with automatic subtitles. Every point links to the moment of the video it comes from, so you can check it in one click."
+    ],
+    [
+      "Can I download the transcript?",
+      "Yes: copy it, or download it as a TXT file (with or without timestamps) or as SRT subtitles that video players and editors open."
+    ],
+    [
+      "Do you keep the videos I look at?",
+      "No account, no history on our side. The list of your recent videos is kept in your own browser only, and you can clear it at any time. See the privacy page for details."
+    ]
   ],
-
   "ui": {
     "tab_summary": "Summary",
     "tab_transcript": "Transcript",
@@ -79,32 +95,26 @@
     "err_interrupted": "The summary stopped before the end.",
     "err_origin": "This request was refused."
   },
-
   "about_title": "About – {{name}}",
   "about_description": "Who makes Quickscri.pt, the free YouTube transcript and AI summary tool, how it works, and what it costs.",
   "about_h1": "About {{name}}",
   "about_body": "<p>{{name}} reads the subtitles of a YouTube video and turns them into a clean transcript and a short summary. It is made for the moment you want to know what a video says without watching all of it, or need to quote it, search it or keep a copy.</p><h2>How it works</h2><p>When you paste a link, the site's server asks YouTube for the video's subtitles (typed by its author when there are some, otherwise the automatic ones). The summary is then written by an AI model that runs at Cloudflare, the site's host (Gemma, by Google, on Cloudflare Workers AI). No other company receives the transcript.</p><p>The summary only uses what is said in the video. Each point ends with the time where it is discussed, so you can check it in one click.</p><h2>Who makes it</h2><p>{{name}} is made by {{publisher.name}}, in France, as a free side project, alongside <a href=\"https://quicktou.ch\">Quicktou.ch</a> (a PDF and document editor). The site has no ads, no accounts and no tracking. Its source code is free software (AGPL).</p><p>A question or an idea? Write to <a href=\"mailto:{{publisher.email}}\">{{publisher.email}}</a>.</p><p>{{name}} is not affiliated with YouTube or Google. YouTube is a trademark of Google LLC.</p>",
-
   "privacy_title": "Privacy – {{name}}",
   "privacy_description": "What Quickscri.pt does with your data: no account, no cookies, no tracking. What is sent to YouTube and to Cloudflare, and what stays in your browser.",
   "privacy_h1": "Privacy",
-  "privacy_body": "<p>Updated {{updated}}. In short: no account, no cookies, no advertising and no tracking. The site needs to know which video you want, and nothing else.</p><h2>What happens when you paste a link</h2><ul><li>The site's server (a Cloudflare Worker) asks YouTube for the video's details and subtitles. YouTube sees a request from Cloudflare, not from you: your address is not passed on.</li><li>The summary is written by an AI model run by Cloudflare (Workers AI) from the transcript only. Nothing about you is sent with it, and the text is not used to train models.</li><li>So that the next person asking for the same video gets it faster, the transcript and the summary may be kept in Cloudflare's cache, by video and not by visitor, for up to 30 days.</li></ul><h2>What Cloudflare processes</h2><p>Like any website, the host receives your IP address and browser details to deliver the pages. Your address is also used, for one minute, to limit the number of requests per visitor (protection against abuse). The site keeps no logs and no statistics. Cloudflare's own policy: <a href=\"https://www.cloudflare.com/privacypolicy/\">cloudflare.com/privacypolicy</a>.</p><h2>YouTube images and player</h2><p>The video's picture is loaded from YouTube's image server (i.ytimg.com), which therefore sees your address. The player is only loaded when you press Play, from youtube-nocookie.com (YouTube's privacy-enhanced mode); from then on Google's privacy policy applies: <a href=\"https://policies.google.com/privacy\">policies.google.com/privacy</a>.</p><h2>What stays in your browser</h2><p>Your browser keeps, in its local storage, the language you chose, the summary language, and your last 8 videos with their summaries. This is never sent to us. Remove it with the Clear button under the search box, or by clearing the site's data in your browser.</p><h2>Cookies</h2><p>{{name}} sets no cookies. YouTube may set its own once you play a video.</p><h2>Your rights</h2><p>The site holds no personal data about you, so there is nothing to access or delete on our side. For any question, or to exercise your rights under the GDPR: <a href=\"mailto:{{publisher.email}}\">{{publisher.email}}</a>. You can also contact the French data protection authority (CNIL, cnil.fr).</p>",
-
+  "privacy_body": "<p>Updated {{updated}}. In short: no account, no cookies, no advertising and no tracking. The site needs to know which video you want, and nothing else.</p><h2>What happens when you paste a link</h2><ul><li>The site's server (a Cloudflare Worker) asks YouTube for the video's details and subtitles. YouTube sees a request from Cloudflare, not from you: your address is not passed on.</li><li>When YouTube refuses Cloudflare's servers, the subtitles are fetched instead through a public Invidious server (an open-source YouTube front-end run by volunteers), or through a relay run by the publisher. They receive only the video's ID, from Cloudflare, never your address.</li><li>The summary is written by an AI model run by Cloudflare (Workers AI) from the transcript only. Nothing about you is sent with it, and the text is not used to train models.</li><li>So that the next person asking for the same video gets it faster, the transcript and the summary may be kept in Cloudflare's cache, by video and not by visitor, for up to 30 days.</li></ul><h2>What Cloudflare processes</h2><p>Like any website, the host receives your IP address and browser details to deliver the pages. Your address is also used, for one minute, to limit the number of requests per visitor (protection against abuse). The site keeps no logs and no statistics. Cloudflare's own policy: <a href=\"https://www.cloudflare.com/privacypolicy/\">cloudflare.com/privacypolicy</a>.</p><h2>YouTube images and player</h2><p>The video's picture is loaded from YouTube's image server (i.ytimg.com), which therefore sees your address. The player is only loaded when you press Play, from youtube-nocookie.com (YouTube's privacy-enhanced mode); from then on Google's privacy policy applies: <a href=\"https://policies.google.com/privacy\">policies.google.com/privacy</a>.</p><h2>What stays in your browser</h2><p>Your browser keeps, in its local storage, the language you chose, the summary language, and your last 8 videos with their summaries. This is never sent to us. Remove it with the Clear button under the search box, or by clearing the site's data in your browser.</p><h2>Cookies</h2><p>{{name}} sets no cookies. YouTube may set its own once you play a video.</p><h2>Your rights</h2><p>The site holds no personal data about you, so there is nothing to access or delete on our side. For any question, or to exercise your rights under the GDPR: <a href=\"mailto:{{publisher.email}}\">{{publisher.email}}</a>. You can also contact the French data protection authority (CNIL, cnil.fr).</p>",
   "terms_title": "Terms of use – {{name}}",
   "terms_description": "The terms of use of Quickscri.pt, the free YouTube transcript and AI summary tool.",
   "terms_h1": "Terms of use",
   "terms_body": "<p>Updated {{updated}}. By using {{name}} you accept these terms.</p><h2>The service</h2><p>{{name}} shows the subtitles of public YouTube videos and an AI-written summary of them. It is free, without an account, and provided as is: it may change, stop working for some videos, or be interrupted, without notice.</p><h2>Summaries</h2><p>Summaries are produced automatically by an AI model. They can contain mistakes or omissions and are not advice of any kind. Check what matters against the video (each point gives its timestamp).</p><h2>Videos and copyright</h2><p>Videos, subtitles and transcripts belong to their authors. {{name}} gives access to subtitles that YouTube makes public, for reading, quoting and personal use. You are responsible for what you do with them: respect the authors' rights, in particular before republishing a transcript.</p><h2>Fair use</h2><p>Do not use the site in a way that harms it or others: no automated mass requests, no attempts to get around its limits or to use it as a back end for another service. Requests are limited per visitor.</p><h2>Liability</h2><p>To the extent permitted by law, the publisher is not liable for any damage resulting from the use of the site or of its summaries.</p><h2>Law</h2><p>These terms are governed by French law. {{name}} is not affiliated with YouTube or Google.</p><p>Contact: <a href=\"mailto:{{publisher.email}}\">{{publisher.email}}</a>.</p>",
-
   "legal_title": "Legal notice – {{name}}",
   "legal_description": "Legal notice of Quickscri.pt: publisher and host.",
   "legal_h1": "Legal notice",
   "legal_body": "<h2>Publisher</h2><p>{{name}} is published by {{publisher.name}}, a private individual and non-professional publisher (French law no. 2004-575 of 21 June 2004, article 6). Contact: <a href=\"mailto:{{publisher.email}}\">{{publisher.email}}</a>. The publisher's details have been given to the host.</p><h2>Host</h2><p>{{host}}</p><h2>Intellectual property</h2><p>The site's code is free software under the GNU AGPL v3 licence. Videos, subtitles and summaries of videos remain the property of their authors. YouTube is a trademark of Google LLC; {{name}} is not affiliated with it.</p>",
-
   "contact_title": "Contact – {{name}}",
   "contact_description": "Contact the publisher of Quickscri.pt: a question, a video that does not work, an idea.",
   "contact_h1": "Contact",
   "contact_body": "<p>A question, a video that does not work, an idea? Write to <a href=\"mailto:{{publisher.email}}\">{{publisher.email}}</a>. When a video fails, include its link: it helps a lot.</p><p>Please note that {{name}} cannot help with YouTube accounts or videos themselves: for those, see YouTube's help centre.</p>",
-
   "nf_title": "Page not found – {{name}}",
   "nf_description": "This page does not exist.",
   "nf_h1": "Page not found",

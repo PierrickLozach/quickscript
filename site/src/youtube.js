@@ -1,4 +1,4 @@
-/* Quickscri.pt - reading a YouTube video's transcript, from the Worker (YouTube refuses web pages).
+/* Quickscri.pt - reading a video's subtitles from YouTube itself (sources.js decides which source is used).
  *
  * Only three kinds of address are ever fetched, all built here from a checked video id:
  *   https://www.youtube.com/youtubei/v1/player   (the apps' player API: title, length, subtitle tracks)
@@ -52,7 +52,7 @@ async function capped(resp, max) {
   return new TextDecoder().decode(all);
 }
 
-async function get(url, init, max) {
+export async function get(url, init, max) {
   let r;
   try { r = await fetch(url, { ...init, redirect: "manual", signal: AbortSignal.timeout(TIMEOUT) }); }
   catch (e) { throw new YTError("youtube", 502); }
@@ -96,30 +96,40 @@ async function playerFromWatchPage(id, hl) {
 
 const textOf = (n) => (n && (n.simpleText || (n.runs || []).map((r) => r.text).join(""))) || "";
 
-/** Title, channel, length and subtitle tracks of a video. Tries the apps' API, then the watch page. */
+/** A player answer (from YouTube or from the relay) as title, channel, length and tracks; or the error it means. */
+export function readPlayer(p, id) {
+  const st = (p && p.playabilityStatus) || {};
+  const tracks = (p?.captions?.playerCaptionsTracklistRenderer?.captionTracks || [])
+    .filter((t) => t && typeof t.baseUrl === "string" && typeof t.languageCode === "string")
+    .map((t) => ({ key: (t.kind === "asr" ? "a." : ".") + t.languageCode, code: t.languageCode, name: textOf(t.name) || t.languageCode,
+                   auto: t.kind === "asr", url: t.baseUrl }))
+    .filter((t) => TRACK.test(t.key));
+  const d = (p && p.videoDetails) || {};
+  if (st.status === "OK" || tracks.length) {
+    if (d.videoId && d.videoId !== id) return { error: new YTError("youtube", 502) };
+    return { id, title: String(d.title || "").slice(0, 300), channel: String(d.author || "").slice(0, 200),
+             seconds: Math.max(0, Math.min(+d.lengthSeconds || 0, 1e6)), live: !!d.isLiveContent && !+d.lengthSeconds, tracks };
+  }
+  if (st.status === "ERROR") return { error: new YTError("unavailable", 404), final: true };
+  // "Sign in to confirm you're not a bot": YouTube refuses this server, not the video
+  if (st.status === "LOGIN_REQUIRED" && /bot/i.test(st.reason || "")) return { error: new YTError("blocked", 503), blocked: true };
+  if (st.status === "LOGIN_REQUIRED") return { error: new YTError(/age|inappropriate/i.test(st.reason || "") ? "age" : "private", 403), final: true };
+  if (st.status === "LIVE_STREAM_OFFLINE") return { error: new YTError("live", 422), final: true };
+  return { error: new YTError("youtube", 502) };
+}
+
+/** From YouTube directly: the apps' API, then the watch page. Stops at the first "not a bot" answer:
+ * YouTube refuses the whole server then, so the other attempts would only waste time. */
 export async function player(id, hl = "en") {
   if (!ID.test(id)) throw new YTError("invalid", 400);
   let last = null;
   for (const attempt of [...CLIENTS.map((c) => () => playerFromApi(id, hl, c)), () => playerFromWatchPage(id, hl)]) {
     let p;
     try { p = await attempt(); } catch (e) { last = e instanceof YTError ? e : new YTError("youtube", 502); continue; }
-    const st = p.playabilityStatus || {};
-    const tracks = (p.captions?.playerCaptionsTracklistRenderer?.captionTracks || [])
-      .filter((t) => t && typeof t.baseUrl === "string" && typeof t.languageCode === "string")
-      .map((t) => ({ key: (t.kind === "asr" ? "a." : ".") + t.languageCode, code: t.languageCode, name: textOf(t.name) || t.languageCode,
-                     auto: t.kind === "asr", url: t.baseUrl }))
-      .filter((t) => TRACK.test(t.key));
-    const d = p.videoDetails || {};
-    if (st.status === "OK" || tracks.length) {
-      if (d.videoId && d.videoId !== id) { last = new YTError("youtube", 502); continue; }
-      return { id, title: String(d.title || "").slice(0, 300), channel: String(d.author || "").slice(0, 200),
-               seconds: Math.max(0, Math.min(+d.lengthSeconds || 0, 1e6)), live: !!d.isLiveContent && !+d.lengthSeconds, tracks };
-    }
-    // the video itself cannot be played: no other attempt will do better
-    if (st.status === "ERROR") throw new YTError("unavailable", 404);
-    if (st.status === "LOGIN_REQUIRED") { last = new YTError(/age|inappropriate/i.test(st.reason || "") ? "age" : "private", 403); continue; }
-    if (st.status === "LIVE_STREAM_OFFLINE") throw new YTError("live", 422);
-    last = new YTError("youtube", 502);
+    const r = readPlayer(p, id);
+    if (!r.error) return r;
+    if (r.final || r.blocked) throw r.error;
+    last = r.error;
   }
   throw last || new YTError("youtube", 502);
 }
@@ -145,6 +155,7 @@ export function checkedCaptionUrl(raw) {
 
 /** The subtitles of one track as [[startMs, text], ...], in order, empty lines dropped. */
 export async function captions(track) {
+  // (YouTube serves these signed addresses to any server, Cloudflare's included)
   const txt = await get(checkedCaptionUrl(track.url), { headers: { "user-agent": "Mozilla/5.0", "accept-language": "en" } }, MAX_CAPTIONS);
   if (!txt.trim()) throw new YTError("youtube", 502);
   let j;
@@ -163,13 +174,12 @@ export async function captions(track) {
   return out;
 }
 
-/** Everything the page needs for one video and one track (the default track when none is asked for). */
-export async function transcript(id, key, hl) {
-  const p = await player(id, hl);
+/** One video's details and one track's lines, from a player answer whose caption addresses are YouTube's. */
+export async function fromPlayer(p, key) {
   if (!p.tracks.length) throw new YTError(p.live ? "live" : "no_captions", 404);
   const track = (key && p.tracks.find((t) => t.key === key)) || defaultTrack(p.tracks);
   const segments = await captions(track);
   if (!segments.length) throw new YTError("no_captions", 404);
-  return { id, title: p.title, channel: p.channel, seconds: p.seconds, track: track.key,
+  return { id: p.id, title: p.title, channel: p.channel, seconds: p.seconds, track: track.key,
            tracks: p.tracks.map(({ key, code, name, auto }) => ({ key, code, name: name.slice(0, 80), auto })), segments };
 }

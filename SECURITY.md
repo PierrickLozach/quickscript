@@ -16,7 +16,7 @@ like the reviews of Quicktou.ch, Quickpho.to, Quickcli.ps and Tradeboard (29/11/
 
 | Risk | What is done |
 |---|---|
-| A01 Broken access control / SSRF | The Worker only fetches three YouTube addresses, built from a video id checked against `^[A-Za-z0-9_-]{11}$`. The subtitle address YouTube returns is checked again (https, `www.youtube.com`, `/api/timedtext`, no port or user) before it is fetched. No redirect is followed (`redirect: "manual"`). The API answers only the site's own pages (`Origin` / `Sec-Fetch-Site`). |
+| A01 Broken access control / SSRF | The Worker only fetches fixed addresses built from a video id checked against `^[A-Za-z0-9_-]{11}$`: YouTube's player API, watch page and oEmbed, the relay set by the owner (https only), and Invidious servers. The Invidious list comes from a third party (api.invidious.io), so each entry must be a plain `https://` domain name (no IP, port, path, user or .onion/.local name), at most 6 are used, and only this video's subtitle path on the same server is followed. The subtitle address YouTube returns is checked again (https, `www.youtube.com`, `/api/timedtext`, no port or user) before it is fetched. No redirect is followed (`redirect: "manual"`). The API answers only the site's own pages (`Origin` / `Sec-Fetch-Site`). |
 | A02 Security misconfiguration | Strict CSP with no `unsafe-*` (scripts from the site only, `connect-src 'self'`, frames only from `youtube-nocookie.com`, pictures only from `i.ytimg.com`), HSTS, `X-Frame-Options: DENY`, `frame-ancestors 'none'`, `nosniff`, Permissions-Policy with every device off, COOP. API answers have `default-src 'none'; sandbox` and `no-store`. No preview URL per version; the workers.dev address is not indexed. Build stops on a `_headers` line over 2000 characters (Cloudflare ignores those). |
 | A03 Software supply chain | No dependency at run time: the page and the Worker are plain JavaScript written here. Wrangler is the only package (build and deploy tool). No third-party script is loaded by the page. |
 | A04 Cryptographic failures | HTTPS only (HSTS); no secret exists anywhere in the code or the configuration. |
@@ -26,6 +26,22 @@ like the reviews of Quicktou.ch, Quickpho.to, Quickcli.ps and Tradeboard (29/11/
 | A08 Integrity failures | The YouTube player runs in a sandboxed frame (it can play and open YouTube in a new tab, never navigate or script this page); messages from it are accepted only from `https://www.youtube-nocookie.com` and that frame's window, and only `currentTime` is read. |
 | A09 Logging and alerting | Nothing about visitors is logged (privacy by design; Workers observability off). Abuse shows in the Cloudflare dashboard's aggregate analytics and in the Workers AI usage page; the limits above act without anyone watching. |
 | A10 Exceptional conditions | Every failure becomes a short error code (`no_captions`, `private`, `rate`, `ai_busy`, …) shown as a translated message; no stack trace or YouTube answer is ever returned. A summary stream that stops early is detected (it must end with U+001E) and never cached. |
+
+## Transcript sources (added 01/12/2026)
+
+YouTube refuses data-centre servers (Cloudflare, Google Apps Script tested). The Worker tries, in order
+(`SOURCES` in `site/wrangler.jsonc`, `site/src/sources.js`): YouTube directly, an optional relay on a
+home connection (`tools/relay/`), then public Invidious servers.
+
+- **Invidious** servers are run by volunteers: what they return is untrusted. Subtitles are parsed as
+  text (tags removed, entities decoded, shown with `textContent`), capped at 12 MB, with 10 s timeouts.
+  A hostile server could at worst return a wrong transcript for that video. They receive the video id
+  only, from Cloudflare, never the visitor's address (privacy page updated in 12 languages).
+- **Relay**: one path (`GET /player?v=<id>`), bearer token of 32+ characters compared in constant time
+  (hashed first), 60 requests a minute, 10 s timeout, 4 MB cap, listens on 127.0.0.1 by default and
+  runs as a non-root user in Docker; reached through a Cloudflare Tunnel, so no router port is opened.
+  It returns only the subtitle part of YouTube's answer; the Worker re-checks every subtitle address
+  (`www.youtube.com/api/timedtext` only) before fetching it. The token lives in Worker secrets, never in the code.
 
 ## OWASP Top 10 for LLM Applications 2025
 
@@ -57,4 +73,4 @@ The only "agent" step, fetching from YouTube, is plain code with fixed addresses
 
 - The site-wide limit is per Cloudflare location, not global: it slows a crowd of addresses down but is not a hard daily budget. Set a spending alert in Cloudflare (Workers AI) if the account is on the Paid plan.
 - The origin check stops other web pages, not scripts that fake the headers: those are held by the per-visitor limits.
-- YouTube could start refusing Cloudflare's addresses at any time (it already refuses its web client from there); the Worker then answers `youtube` and the page says to try again.
+- YouTube refuses Cloudflare's addresses (since 01/12/2026): transcripts depend on Invidious volunteers until the relay is set up. When every source fails, the page says YouTube is limiting requests and offers Try again.

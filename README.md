@@ -12,10 +12,11 @@ Python build for the static pages (SEO, 12 languages, security headers), no fram
 
 ## How it works
 
-- `site/src/youtube.js` – the Worker reads the video's details and subtitle tracks from YouTube's
-  app player API (Android, then iOS client; the watch page as a last resort) and the subtitles
-  (`/api/timedtext`, json3). YouTube refuses these requests from a web page (no CORS), and its web
-  client refuses Cloudflare's addresses, the app clients do not (tested 01/12/2026).
+- `site/src/sources.js` – where transcripts come from, in order: YouTube directly (`youtube.js`), an
+  optional relay on a home connection (`tools/relay/`, see its README), then public Invidious servers.
+  YouTube refuses every data-centre server ("Sign in to confirm you're not a bot": Cloudflare and
+  Google Apps Script tested on 01/12/2026), but only for the subtitle track list: the signed subtitle
+  files themselves download from anywhere.
 - `site/src/summary.js` – Workers AI, `@cf/google/gemma-4-26b-a4b-it` (256k context), thinking off,
   streamed. ~5 000 input tokens for a 12-minute talk, about 54 "neurons": the free allowance (10 000 a
   day) covers ~180 summaries a day; beyond, about $0.0006 each on the Paid plan. First words in

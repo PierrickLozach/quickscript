@@ -6,7 +6,8 @@
  *                                                          "youtube.com" by the site's address works
  * Nothing about visitors is stored or logged. Transcripts and summaries are cached by video (not by
  * visitor) when the site runs on its own domain. */
-import { parseId, transcript, YTError, ID } from "./youtube.js";
+import { parseId, YTError, ID } from "./youtube.js";
+import { transcript } from "./sources.js";
 import { summarise, LANG_NAMES, MODEL, PROMPT_VERSION } from "./summary.js";
 
 const SITES = ["https://quickscri.pt", "https://www.quickscri.pt", "https://quickscript.pierrick35.workers.dev"];
@@ -36,10 +37,10 @@ async function tooFast(binding, key) {
 const cache = () => (typeof caches !== "undefined" && caches.default) || null;
 const cacheKey = (kind, ...parts) => new Request(`https://cache.quickscri.pt/${kind}/${parts.map(encodeURIComponent).join("/")}`);
 
-async function cachedTranscript(id, track, hl, ctx) {
+async function cachedTranscript(env, id, track, hl, ctx) {
   const c = cache(), key = cacheKey("t2", id, track || "-", hl);
   if (c) { const hit = await c.match(key).catch(() => null); if (hit) return hit.json(); }
-  const t = await transcript(id, track, hl);
+  const t = await transcript(env, id, track, hl);
   if (c) ctx.waitUntil(c.put(key, new Response(JSON.stringify(t), { headers: { "content-type": "application/json", "cache-control": "public, max-age=21600" } })).catch(() => {}));
   return t;
 }
@@ -59,7 +60,7 @@ async function apiTranscript(req, url, env, ctx) {
   if (!ID.test(id)) return fail("invalid", 400);
   if (track && !TRACK.test(track)) return fail("invalid", 400);
   try {
-    const t = await cachedTranscript(id, track, LANGS.includes(hl) ? hl : "en", ctx);
+    const t = await cachedTranscript(env, id, track, LANGS.includes(hl) ? hl : "en", ctx);
     return json(t, 200, { "cache-control": "private, max-age=600" });
   } catch (e) { return ytFail(e); }
 }
@@ -90,7 +91,7 @@ async function apiSummary(req, env, ctx) {
   // a site-wide ceiling as well as the one per visitor: a crowd of addresses cannot run up the AI bill
   if (await tooFast(env.RL_SUMMARY_ALL, "all")) return fail("ai_busy", 503);
   let v;
-  try { v = await cachedTranscript(id, track, "en", ctx); } catch (e) { return ytFail(e); }
+  try { v = await cachedTranscript(env, id, track, "en", ctx); } catch (e) { return ytFail(e); }
   if (!env.AI) return fail("ai_busy", 503);
   let s;
   try { s = await summarise(env, v, out); }
