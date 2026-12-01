@@ -22,6 +22,15 @@ for (const v of ["", "short", "dQw4w9WgXcQx", "../../../etc", "dQw4w9WgXc%3C", "
   r = await get("/api/transcript?v=" + encodeURIComponent(v));
   ok(r.status === 400 && (await err(r)) === "invalid", `transcript: id ${JSON.stringify(v)} refused`);
 }
+// links of other sites: only the listed ones (the fetcher could otherwise be sent anywhere)
+for (const u of ["https://evil.example/video", "http://127.0.0.1:8790/health", "http://169.254.169.254/latest/meta-data/", "file:///etc/passwd", "https://vimeo.com.evil.example/1", "https://youtube.com/@channel"]) {
+  r = await get("/api/transcript?url=" + encodeURIComponent(u));
+  ok(r.status === 400 && ["unsupported", "invalid"].includes(await err(r)), "link refused: " + u);
+}
+r = await get("/api/transcript?url=" + encodeURIComponent("https://vimeo.com/" + "1".repeat(700)));
+ok(r.status === 400, "link over 600 characters refused");
+r = await post({ url: "https://evil.example/video", out: "en" });
+ok(r.status === 400, "summary: link of an unlisted site refused");
 r = await get("/api/transcript?v=dQw4w9WgXcQ&track=" + encodeURIComponent("https://evil.example/"));
 ok(r.status === 400, "transcript: track that is not a track key refused");
 r = await fetch(SITE + "/api/transcript?v=dQw4w9WgXcQ", { method: "POST", headers: SAME });
@@ -77,8 +86,8 @@ let limited = false;
 for (let i = 0; i < 10 && !limited; i++) { r = await post({ v: "bad" }); limited = r.status === 429; }
 ok(limited, "summary: more than 6 requests a minute refused (429)");
 limited = false;
-for (let i = 0; i < 40 && !limited; i++) { r = await get("/api/transcript?v=bad"); limited = r.status === 429; }
-ok(limited, "transcript: more than 30 requests a minute refused (429)");
+for (let i = 0; i < 75 && !limited; i++) { r = await get("/api/transcript?v=bad"); limited = r.status === 429; }
+ok(limited, "transcript: more than 60 requests a minute refused (429)");
 
 console.log(failed ? `${failed}/${n} FAILED` : `all ${n} API tests passed`);
 process.exit(failed ? 1 : 0);

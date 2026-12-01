@@ -18,14 +18,14 @@
   "footer_free": "Darmowe oprogramowanie (AGPL)",
   "footer_not_affiliated": "Brak powiązań z YouTube lub Google.",
   "home_title": "Transkrypcja YouTube i podsumowanie AI, bezpłatnie – {{name}}",
-  "home_description": "Wklej link do YouTube, aby przeczytać pełną transkrypcję filmu i krótkie podsumowanie AI z klikalnymi znacznikami czasu. Bezpłatnie, bez konta, w 12 językach. Skopiuj lub pobierz jako TXT lub SRT.",
-  "h1": "Transkrypcja YouTube i podsumowanie AI",
-  "lead": "Wklej link: przeczytaj cały film w kilka sekund, albo tylko najważniejsze punkty.",
-  "placeholder": "Wklej link do YouTube",
+  "home_description": "Wklej link do filmu z YouTube, Vimeo, TikTok, TED lub innej platformy, aby odczytać jego pełną transkrypcję oraz krótkie podsumowanie AI z klikalnymi znacznikami czasu. Filmy bez napisów są transkrybowane na podstawie ich dźwięku. Bezpłatnie, bez konta, 12 języków.",
+  "h1": "Transkrypcja wideo i podsumowanie AI",
+  "lead": "Wklej link z YouTube, Vimeo, TikTok, TED i innych: przeczytaj cały film w kilka sekund albo tylko najważniejsze punkty.",
+  "placeholder": "Wklej link do filmu",
   "go": "Pobierz transkrypcję",
   "hint": "Wskazówka: w każdym linku YouTube zamień <code>youtube.com</code> na <code>{{domain}}</code>.",
   "how_1_t": "Wklej link",
-  "how_1": "Film, Short lub powtórka transmisji na żywo: każdy publiczny film YouTube z napisami, dodanymi ręcznie lub automatycznie.",
+  "how_1": "Film YouTube lub Short, albo film z Vimeo, TikTok, Dailymotion, TED, X, Twitch i innych. Brak napisów? Dźwięk zostanie transkrybowany.",
   "how_2_t": "Przeczytaj podsumowanie",
   "how_2": "AI podsumowuje film w Twoim języku. Każdy punkt ma znacznik czasu: kliknij go, aby odtworzyć ten moment.",
   "how_3_t": "Zachowaj transkrypcję",
@@ -34,27 +34,27 @@
   "faq": [
     [
       "Czy to jest bezpłatne?",
-      "Tak. Nie potrzeba konta, nie ma abonamentu i żadnego limitu przy normalnym użytkowaniu. Strona nie wyświetla reklam i nie śledzi użytkowników."
+      "Tak. Nie potrzeba konta, nie ma abonamentu ani limitu przy normalnym użytkowaniu. Strona nie wyświetla reklam i nie śledzi użytkowników."
     ],
     [
-      "Jakie filmy działają?",
-      "Każdy publiczny film YouTube, który ma napisy: dodane przez autora lub automatyczne. Większość filmów z mówionym głosem ma napisy automatyczne. Filmów prywatnych, tylko dla członków i z ograniczeniem wiekowym nie można odczytać, podobnie jak transmisji na żywo przed jej zakończeniem."
+      "Jakie filmy są obsługiwane?",
+      "Publiczne filmy z YouTube, Vimeo, TikTok, Dailymotion, TED, X, Facebook, Instagram, Twitch, Loom, Rumble, SoundCloud, Reddit i kilku innych. Jeśli film ma napisy (dodane przez autora lub automatyczne), są one wykorzystywane; jeśli ich nie ma, dźwięk jest transkrybowany przez AI. Filmy prywatne, dostępne tylko dla członków i z ograniczeniem wiekowym nie mogą być odczytane, podobnie jak transmisja na żywo przed jej zakończeniem; niektóre strony pokazują swoje filmy tylko zalogowanym użytkownikom."
     ],
     [
       "W jakim języku jest podsumowanie?",
-      "Domyślnie w języku strony, niezależnie od języka filmu. Możesz wybrać jeden z 12 języków powyżej podsumowania. Transkrypcja pozostaje w języku napisów; jeśli film ma kilka wersji, wybierz jedną w zakładce Transkrypcja."
+      "Domyślnie w języku strony, niezależnie od języka filmu. Możesz wybrać jeden z 12 języków nad podsumowaniem. Transkrypcja pozostaje w języku napisów; jeśli film ma ich kilka, wybierz jeden w zakładce Transkrypcja."
     ],
     [
       "Czy mogę ufać podsumowaniu?",
-      "Jest napisane przez AI na podstawie transkrypcji i zazwyczaj jest dokładne, ale może nie uchwycić niuansu lub pomylić szczegół, zwłaszcza przy napisach automatycznych. Każdy punkt prowadzi do momentu filmu, z którego pochodzi, więc możesz go sprawdzić jednym kliknięciem."
+      "Jest napisane przez AI na podstawie transkrypcji i zwykle jest dokładne, ale może pominąć niuans lub podać błędny szczegół, zwłaszcza w przypadku automatycznych napisów. Każdy punkt odsyła do momentu filmu, z którego pochodzi, dzięki czemu można to sprawdzić jednym kliknięciem."
     ],
     [
       "Czy mogę pobrać transkrypcję?",
-      "Tak: skopiuj ją lub pobierz jako plik TXT (ze znacznikami czasu lub bez nich) albo jako napisy SRT, które otwierają odtwarzacze i edytory wideo."
+      "Tak: możesz ją skopiować lub pobrać jako plik TXT (z lub bez znaczników czasu) albo jako napisy SRT, które otwierają odtwarzacze i edytory wideo."
     ],
     [
-      "Czy zachowujecie filmy, które przeglądam?",
-      "Brak konta, brak historii z naszej strony. Lista Twoich ostatnich filmów jest przechowywana tylko w Twojej przeglądarce i możesz ją wyczyścić w każdej chwili. Szczegóły znajdziesz na stronie prywatności."
+      "Czy zapisujecie filmy, które przeglądam?",
+      "Brak konta, brak historii z naszej strony. Lista Twoich ostatnich filmów jest przechowywana tylko w Twojej przeglądarce i możesz ją wyczyścić w każdej chwili. Szczegóły znajdziesz na stronie polityki prywatności."
     ]
   ],
   "ui": {
@@ -79,30 +79,47 @@
     "retry": "Spróbuj ponownie",
     "ai_note": "Napisane przez AI na podstawie transkrypcji: może się mylić. Kliknij znacznik czasu, aby sprawdzić.",
     "cut_note": "Ten film jest bardzo długi: podsumowanie obejmuje go do {t}.",
-    "err_invalid": "To nie jest link do filmu na YouTube. Wklej adres filmu, na przykład https://www.youtube.com/watch?v=…",
+    "err_invalid": "Ten link nie jest jednym z tych, które strona może odczytać. Wklej adres filmu z YouTube, Vimeo, TikTok, Dailymotion, TED, X, Twitch lub innej obsługiwanej strony.",
     "err_unavailable": "Ten film nie istnieje lub został usunięty.",
     "err_private": "Ten film jest prywatny lub tylko dla członków, więc nie można odczytać jego napisów.",
     "err_age": "Ten film ma ograniczenie wiekowe: YouTube pokazuje go tylko zalogowanym użytkownikom, więc nie można odczytać jego napisów.",
-    "err_no_captions": "Ten film nie ma napisów (ani ręcznych, ani automatycznych), więc nie ma transkrypcji do wyświetlenia.",
+    "err_no_captions": "Ten film nie ma napisów, a jego dźwięku nie udało się odczytać, więc nie ma transkrypcji do wyświetlenia.",
     "err_live": "To jest transmisja na żywo. Jej transkrypcję można odczytać po zakończeniu transmisji.",
-    "err_youtube": "YouTube nie odpowiedział zgodnie z oczekiwaniami. Spróbuj ponownie za chwilę.",
+    "err_youtube": "Serwis wideo nie odpowiedział zgodnie z oczekiwaniami. Spróbuj ponownie za chwilę.",
     "err_youtube_busy": "YouTube obecnie ogranicza liczbę żądań. Spróbuj ponownie za minutę.",
-    "err_too_large": "Ta transkrypcja jest zbyt duża, aby ją tutaj wyświetlić.",
+    "err_too_large": "Ta transkrypcja jest zbyt duża, aby ją tutaj odczytać.",
     "err_rate": "Zbyt wiele żądań w krótkim czasie. Poczekaj minutę i spróbuj ponownie.",
     "err_ai_busy": "Nie udało się teraz napisać podsumowania. Transkrypcja jest dostępna; spróbuj ponownie za chwilę.",
     "err_ai_quota": "Podsumowania są wstrzymane do jutra (dzienny limit został osiągnięty). Transkrypcja jest wciąż dostępna.",
     "err_network": "Połączenie zostało utracone. Sprawdź swoją sieć i spróbuj ponownie.",
     "err_interrupted": "Podsumowanie zatrzymało się przed końcem.",
-    "err_origin": "To żądanie zostało odrzucone."
+    "err_origin": "To żądanie zostało odrzucone.",
+    "stage_info": "Otwieranie filmu…",
+    "stage_waiting": "Brak napisów w tym filmie: jego dźwięk zostanie transkrybowany. Czekanie na transkrypcję…",
+    "stage_audio": "Brak napisów w tym filmie: pobieranie dźwięku… {p}%",
+    "stage_transcribing": "Transkrybowanie dźwięku… {p}%",
+    "stage_eta": "Pozostało około {t}",
+    "transcribed_note": "Ten film nie ma napisów: ta transkrypcja została utworzona z jego dźwięku przez AI (Whisper). Nazwy własne i rzadkie słowa mogą być błędne.",
+    "whisper_track": "Transkrybowane z dźwięku (AI)",
+    "open_on": "Otwórz na {site}",
+    "err_unsupported": "Ten link nie prowadzi do pojedynczego filmu, który strona może odczytać (kanał, playlista lub strona bez filmu?). Wklej link do samego filmu.",
+    "err_login": "Ta strona pokazuje ten film tylko zalogowanym użytkownikom, więc nie można go tutaj odczytać.",
+    "err_too_long": "Ten film nie ma napisów i jest zbyt długi, aby go tutaj transkrybować (maksymalnie 4 godziny).",
+    "err_no_speech": "W tym filmie nie wykryto mowy (tylko muzyka lub cisza), więc nie ma transkrypcji.",
+    "err_busy": "Obecnie transkrybowanych jest wiele filmów. Spróbuj ponownie za kilka minut.",
+    "err_fetcher_down": "Serwer transkrypcji jest obecnie niedostępny. Spróbuj ponownie za kilka minut.",
+    "err_blocked": "Serwis wideo obecnie odrzuca nasze żądania. Spróbuj ponownie za kilka minut.",
+    "err_not_ready": "Transkrypcja nie jest jeszcze gotowa. Spróbuj ponownie za chwilę.",
+    "err_timeout": "Serwis wideo zbyt długo odpowiadał. Spróbuj ponownie za chwilę."
   },
   "about_title": "O nas – {{name}}",
   "about_description": "Kto tworzy Quickscri.pt, darmowe narzędzie do transkrypcji YouTube i podsumowań AI, jak to działa i ile to kosztuje.",
   "about_h1": "O {{name}}",
-  "about_body": "<p>{{name}} odczytuje napisy filmu z YouTube i przekształca je w czytelną transkrypcję oraz krótkie podsumowanie. Powstał na te chwile, gdy chcesz wiedzieć, o czym jest film, bez obejrzenia go w całości, albo potrzebujesz go zacytować, przeszukać lub zachować kopię.</p><h2>Jak to działa</h2><p>Kiedy wklejasz link, serwer strony pyta YouTube o napisy filmu (dodane przez autora, jeśli istnieją, w innym przypadku automatyczne). Podsumowanie jest następnie pisane przez model AI działający na Cloudflare, hostingu strony (Gemma, od Google, na Cloudflare Workers AI). Transkrypcja nie jest przekazywana żadnej innej firmie.</p><p>Podsumowanie korzysta tylko z tego, co jest powiedziane w filmie. Każdy punkt kończy się czasem, w którym jest omawiany, dzięki czemu możesz go sprawdzić jednym kliknięciem.</p><h2>Kto to tworzy</h2><p>{{name}} jest tworzony przez {{publisher.name}}, we Francji, jako darmowy projekt pobocznym, razem z <a href=\"https://quicktou.ch\">Quicktou.ch</a> (edytor PDF i dokumentów). Strona nie ma reklam, kont i śledzenia. Jej kod źródłowy jest darmowym oprogramowaniem (AGPL).</p><p>Pytanie lub pomysł? Napisz na <a href=\"mailto:{{publisher.email}}\">{{publisher.email}}</a>.</p><p>{{name}} nie jest powiązany z YouTube lub Google. YouTube jest znakiem towarowym Google LLC.</p>",
+  "about_body": "<p>{{name}} odczytuje napisy filmu z YouTube i zamienia je w przejrzystą transkrypcję oraz krótkie podsumowanie. Powstał na te chwile, gdy chcesz wiedzieć, o czym jest film, bez obejrzenia go w całości, albo potrzebujesz go zacytować, przeszukać lub zachować kopię.</p><h2>Jak to działa</h2><p>Gdy wklejasz link, strona odczytuje napisy filmu: dodane przez autora, jeśli takie istnieją, w przeciwnym razie automatyczne. Serwisy wideo odrzucają większość żądań z centrów danych, więc odbywa się to za pomocą własnego serwera transkrypcji wydawcy, na domowym połączeniu, przy użyciu otwartego narzędzia yt-dlp. Gdy film nie ma żadnych napisów, serwer ten pobiera jego dźwięk i transkrybuje go za pomocą Whisper, otwartego modelu rozpoznawania mowy, a następnie usuwa dźwięk.</p><p>Podsumowanie jest pisane przez model AI działający w Cloudflare, hostingu strony (Gemma, firmy Google, na Cloudflare Workers AI). Wykorzystuje on tylko to, co zostało powiedziane w filmie, a każdy punkt kończy się czasem, w którym jest omawiany, dzięki czemu można to sprawdzić jednym kliknięciem.</p><h2>Kto to tworzy</h2><p>{{name}} jest tworzony przez {{publisher.name}}, we Francji, jako bezpłatny projekt poboczny, obok <a href=\"https://quicktou.ch\">Quicktou.ch</a> (edytora PDF i dokumentów). Strona nie zawiera reklam, nie wymaga konta i nie śledzi użytkowników. Jej kod źródłowy jest wolnym oprogramowaniem (AGPL).</p><p>Masz pytanie lub pomysł? Napisz do <a href=\"mailto:{{publisher.email}}\">{{publisher.email}}</a>.</p><p>{{name}} nie jest powiązany z YouTube ani Google. YouTube jest znakiem towarowym Google LLC.</p>",
   "privacy_title": "Prywatność – {{name}}",
   "privacy_description": "Co Quickscri.pt robi z Twoimi danymi: brak konta, brak plików cookie, brak śledzenia. Co jest wysyłane do YouTube i Cloudflare, a co pozostaje w Twojej przeglądarce.",
   "privacy_h1": "Prywatność",
-  "privacy_body": "<p>Zaktualizowano {{updated}}. W skrócie: brak konta, brak plików cookie, brak reklam i brak śledzenia. Strona musi wiedzieć, który film chcesz, i nic więcej.</p><h2>Co dzieje się, kiedy wklejasz link</h2><ul><li>Serwer strony (Cloudflare Worker) pyta YouTube o informacje i napisy filmu. YouTube widzi żądanie od Cloudflare, nie od Ciebie: Twój adres nie jest przekazywany.</li><li>Gdy YouTube odrzuca serwery Cloudflare, napisy są pobierane przez publiczny serwer Invidious (otwartą nakładkę na YouTube prowadzoną przez wolontariuszy) lub przez przekaźnik wydawcy. Otrzymują one tylko identyfikator filmu, z Cloudflare, nigdy Twój adres.</li><li>Podsumowanie jest pisane przez model AI prowadzony przez Cloudflare (Workers AI) tylko na podstawie transkrypcji. Żadne informacje o Tobie nie są przy tym wysyłane, a tekst nie jest używany do trenowania modeli.</li><li>Aby kolejna osoba prosząca o ten sam film otrzymała go szybciej, transkrypcja i podsumowanie mogą być przechowywane w pamięci podręcznej Cloudflare, dla każdego filmu, a nie dla odwiedzającego, maksymalnie przez 30 dni.</li></ul><h2>Co przetwarza Cloudflare</h2><p>Jak każda strona internetowa, hosting otrzymuje Twój adres IP i szczegóły przeglądarki, aby wyświetlić strony. Twój adres jest również używany, na jedną minutę, aby ograniczyć liczbę żądań na odwiedzającego (ochrona przed nadużyciami). Strona nie przechowuje żadnych logów i statystyk. Własna polityka Cloudflare: <a href=\"https://www.cloudflare.com/privacypolicy/\">cloudflare.com/privacypolicy</a>.</p><h2>Obrazy i odtwarzacz YouTube</h2><p>Miniaturka filmu jest wczytywana z serwera obrazów YouTube (i.ytimg.com), który tym samym widzi Twój adres. Odtwarzacz jest wczytywany tylko po naciśnięciu Odtwórz, z youtube-nocookie.com (wersja YouTube o wzmocnionej ochronie prywatności); od tego momentu zastosowanie ma polityka prywatności Google: <a href=\"https://policies.google.com/privacy\">policies.google.com/privacy</a>.</p><h2>Co pozostaje w Twojej przeglądarce</h2><p>Twoja przeglądarka przechowuje, w pamięci lokalnej, wybrany przez Ciebie język, język podsumowania oraz Twoje ostatnie 8 filmów z ich podsumowaniami. To nigdy nie jest do nas wysyłane. Usuń to przyciskiem Wyczyść pod polem wyszukiwania lub poprzez wyczyszczenie danych strony w przeglądarce.</p><h2>Pliki cookie</h2><p>{{name}} nie ustawia żadnych plików cookie. YouTube może ustawić swoje własne po odtworzeniu filmu.</p><h2>Twoje prawa</h2><p>Strona nie przechowuje żadnych danych osobowych o Tobie, więc nie ma nic do udostępnienia lub usunięcia z naszej strony. W razie jakichkolwiek pytań lub aby skorzystać z praw przysługujących Ci na podstawie RODO: <a href=\"mailto:{{publisher.email}}\">{{publisher.email}}</a>. Możesz również skontaktować się z francuskim organem ochrony danych osobowych (CNIL, cnil.fr).</p><p><em>Ta strona jest tłumaczeniem; w przypadku różnic obowiązuje wersja francuska.</em></p>",
+  "privacy_body": "<p>Zaktualizowano {{updated}}. W skrócie: brak konta, brak plików cookie, brak reklam i brak śledzenia. Strona musi wiedzieć, jaki film chcesz obejrzeć, i nic więcej.</p><h2>Co się dzieje, gdy wklejasz link</h2><ul><li>Serwer strony (Cloudflare Worker) pyta serwis wideo o szczegóły filmu i napisy. Serwis wideo widzi żądanie z naszych serwerów, a nie od Ciebie: Twój adres nie jest przekazywany.</li><li>Większość serwisów wideo odrzuca żądania z centrów danych, takich jak te Cloudflare. Link jest więc przekazywany, z Cloudflare i bez Twojego adresu, do własnego serwera transkrypcji wydawcy na domowym połączeniu internetowym, który odczytuje napisy filmu (za pomocą otwartego narzędzia yt-dlp) lub, gdy ich nie ma, pobiera dźwięk i transkrybuje go tam za pomocą modelu AI (Whisper). Dźwięk jest usuwany natychmiast po transkrypcji; transkrypcja jest tam przechowywana przez 7 dni, aby kolejne żądanie było natychmiastowe. W ostatniej instancji dla YouTube, publiczny serwer Invidious (otwarty interfejs YouTube prowadzony przez wolontariuszy) może otrzymać identyfikator filmu.</li><li>Podsumowanie jest pisane przez model AI działający w Cloudflare (Workers AI) wyłącznie na podstawie transkrypcji. Nie jest przy tym wysyłana żadna informacja o Tobie, a tekst nie jest wykorzystywany do trenowania modeli.</li><li>Aby kolejna osoba pytająca o ten sam film otrzymała odpowiedź szybciej, transkrypcja i podsumowanie mogą być przechowywane w pamięci podręcznej Cloudflare, według filmu, a nie według odwiedzającego, na okres do 30 dni.</li></ul><h2>Co przetwarza Cloudflare</h2><p>Jak każda strona internetowa, hosting otrzymuje Twój adres IP i informacje o przeglądarce, aby dostarczyć strony. Twój adres jest także wykorzystywany, na jedną minutę, do ograniczenia liczby żądań na odwiedzającego (ochrona przed nadużyciami). Strona nie przechowuje logów ani statystyk. Polityka Cloudflare: <a href=\"https://www.cloudflare.com/privacypolicy/\">cloudflare.com/privacypolicy</a>.</p><h2>Obrazy i odtwarzacz YouTube</h2><p>Miniatura filmu jest wczytywana z serwera obrazów YouTube (i.ytimg.com), który w związku z tym widzi Twój adres. Odtwarzacz jest wczytywany tylko po kliknięciu Odtwórz, z youtube-nocookie.com (wersja YouTube z rozszerzoną ochroną prywatności); od tego momentu obowiązuje polityka prywatności Google: <a href=\"https://policies.google.com/privacy\">policies.google.com/privacy</a>.</p><h2>Co zostaje w Twojej przeglądarce</h2><p>Twoja przeglądarka przechowuje w swojej pamięci lokalnej wybrany przez Ciebie język, język podsumowania oraz Twoje ostatnie 8 filmów wraz z ich podsumowaniami. Nigdy nie jest to do nas wysyłane. Możesz to usunąć przyciskiem Wyczyść pod polem wyszukiwania lub czyszcząc dane strony w przeglądarce.</p><h2>Pliki cookie</h2><p>{{name}} nie ustawia żadnych plików cookie. YouTube może ustawić własne, gdy odtworzysz film.</p><h2>Twoje prawa</h2><p>Strona nie przechowuje żadnych danych osobowych o Tobie, więc z naszej strony nie ma nic do udostępnienia ani usunięcia. W razie jakichkolwiek pytań lub aby skorzystać z praw przysługujących Ci na podstawie RODO (GDPR): <a href=\"mailto:{{publisher.email}}\">{{publisher.email}}</a>. Możesz również skontaktować się z francuskim organem ochrony danych osobowych (CNIL, cnil.fr).</p><p><em>Niniejsza strona jest tłumaczeniem; w przypadku różnic obowiązuje wersja francuska.</em></p>",
   "terms_title": "Warunki użytkowania – {{name}}",
   "terms_description": "Warunki użytkowania Quickscri.pt, darmowego narzędzia do transkrypcji YouTube i podsumowań AI.",
   "terms_h1": "Warunki użytkowania",

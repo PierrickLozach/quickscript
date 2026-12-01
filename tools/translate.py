@@ -20,14 +20,30 @@ Rules:
 - Output only the translated JSON object, nothing before or after, no code fence.
 - Keep every key, the structure and the order exactly. Translate values only.
 - Keep exactly as they are: {{{{placeholders}}}} such as {{{{name}}}} or {{{{publisher.email}}}}, variables such as {{t}}, HTML tags and attributes, URLs, e-mail addresses, the brand "Quickscri.pt", "Quicktou.ch", "YouTube", "Google", "Cloudflare", "Workers AI", "Gemma", "TXT", "SRT", "GDPR"/"CNIL" names, the code examples inside <code>.
-- "site_name" stays "Quickscri.pt". Set "name" to "{native}", "locale" to "{locale}", "dir" to "{dir}".
+- "site_name" stays "Quickscri.pt" (when present). Set "name" to "{native}", "locale" to "{locale}", "dir" to "{dir}" (when present).
 - Natural, plain, friendly wording a native speaker would use on a modern website; short UI labels stay short (buttons, tabs). Use the usual local terms (e.g. the local word for subtitles, transcript, timestamp).
 - In the bodies of the privacy, terms and legal pages, keep the meaning precise. {extra}
 - "home_title" must contain the words people search for in {lang} for "YouTube transcript" and "AI summary".
 """
 
+KEYS = []          # --keys a,ui.b: translate only these texts and merge them into the existing files
+
+def pick(d, keys):
+    out = {}
+    for k in keys:
+        a, _, b = k.partition(".")
+        if b: out.setdefault(a, {})[b] = d[a][b]
+        else: out[a] = d[a]
+    return out
+
+def merge(dst, src):
+    for k, v in src.items():
+        if isinstance(v, dict) and isinstance(dst.get(k), dict): merge(dst[k], v)
+        else: dst[k] = v
+
 def translate(l):
-    en = (I18N / "en.json").read_text()
+    full_en = json.loads((I18N / "en.json").read_text())
+    en = json.dumps(pick(full_en, KEYS), ensure_ascii=False, indent=1) if KEYS else (I18N / "en.json").read_text()
     lang, native, locale, d = NAMES[l]
     extra = ("At the end of privacy_body, terms_body and legal_body, add one last paragraph <p><em>…</em></p> saying: "
              "\"This page is a translation; in case of difference, the French version prevails.\" (translated).") if l != "fr" else \
@@ -43,7 +59,11 @@ def translate(l):
         text = text[text.index("{"): text.rindex("}") + 1]
         try: data = json.loads(text)
         except Exception as e: err = f"bad JSON: {e}"; continue
-        p = problems(json.loads(en), data)
+        if KEYS:
+            cur = json.loads((I18N / f"{l}.json").read_text())
+            merge(cur, pick(data, KEYS) if all(k.partition(".")[0] in data for k in KEYS) else data)
+            data = cur
+        p = problems(full_en, data)
         if p: err = "; ".join(p[:5]); continue
         (I18N / f"{l}.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
         return f"{l}: ok"
@@ -51,6 +71,8 @@ def translate(l):
 
 if __name__ == "__main__":
     cfg = json.loads((ROOT / "site" / "site.json").read_text())
-    todo = sys.argv[1:] or [l for l in cfg["languages"] if l != "en" and (os.environ.get("QS_FORCE") or not (I18N / f"{l}.json").exists())]
+    args = sys.argv[1:]
+    if args[:1] == ["--keys"]: KEYS[:] = [k for k in args[1].split(",") if k]; args = args[2:]
+    todo = args or [l for l in cfg["languages"] if l != "en" and (KEYS or os.environ.get("QS_FORCE") or not (I18N / f"{l}.json").exists())]
     with cf.ThreadPoolExecutor(6) as ex:
         for res in ex.map(translate, todo): print(res, flush=True)

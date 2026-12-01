@@ -138,7 +138,46 @@ for (const [label, launch] of Object.entries(engines)) {
   await page.waitForFunction(() => document.querySelector("#result").hidden);
   ok(true, "Back returns to the empty home page");
 
+  // a video on another site, with no subtitles: progress while the audio is transcribed, then the transcript
+  await ctx.unroute(`${SITE}/api/transcript*`);
+  let polls = 0;
+  const TINY = "data:image/jpeg;base64," + "A".repeat(200);
+  await ctx.route(`${SITE}/api/transcript*`, (r) => {
+    const u = new URL(r.request().url());
+    calls.push("T " + u.search);
+    if (u.searchParams.get("v")) return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(transcript(u.searchParams.get("v"))) });
+    if (u.searchParams.get("url") !== "https://player.vimeo.com/video/76979871") return r.fulfill({ status: 400, contentType: "application/json", body: '{"error":"unsupported"}' });
+    polls++;
+    if (polls === 1) return r.fulfill({ status: 202, contentType: "application/json", body: JSON.stringify({ pending: true, stage: "audio", progress: 0.4 }) });
+    if (polls === 2) return r.fulfill({ status: 202, contentType: "application/json", body: JSON.stringify({ pending: true, stage: "transcribing", progress: 0.5, eta: 30 }) });
+    return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ id: "", platform: "vimeo", url: "https://player.vimeo.com/video/76979871", title: "The New Vimeo Player",
+      channel: "Vimeo Staff", seconds: 62, thumbnail: TINY, transcribed: true, track: "w.en", tracks: [{ key: "w.en", code: "en", name: "", auto: true, whisper: true }],
+      segments: [[0, "Hello from Vimeo."], [65000, "A minute later."]] }) });
+  });
+  await page.goto(SITE + "/");
+  await page.fill("#url", "https://vimeo.com/76979871"); await page.press("#url", "Enter");
+  await page.waitForSelector("#sum .stage .bar-track");
+  ok((await page.textContent("#sum .stage")).includes("40%"), "no subtitles: audio download progress shown");
+  await page.waitForFunction(() => document.querySelector("#sum .stage")?.textContent.includes("Transcribing"), null, { timeout: 8000 });
+  ok((await page.textContent("#sum .stage")).includes("0:30"), "transcribing: progress and time left shown");
+  await page.waitForSelector("#sum li", { timeout: 10000 });
+  ok(new URL(page.url()).searchParams.get("url") === "https://player.vimeo.com/video/76979871", "address shows ?url=<the video> (shareable)");
+  ok(calls.some((c) => c.includes('"url":"https://player.vimeo.com/video/76979871"')), "summary asked with the link");
+  ok(await page.locator("#player a.facade.other img").count() === 1 && (await page.textContent("#player")).includes("Vimeo"), "other site: its picture and an Open on Vimeo link, no embedded player");
+  ok((await page.textContent("#sumNote")).includes("Whisper"), "summary says the transcript was made from the audio");
+  await page.click("#tabTr");
+  ok((await page.textContent("#tr .note")).includes("Whisper"), "transcript says it was made from the audio");
+  const [popup] = await Promise.all([page.waitForEvent("popup"), page.locator("#tr .ts").nth(1).click()]);
+  ok(popup.url().startsWith("https://player.vimeo.com/video/76979871#t=65s"), "timestamp opens Vimeo at that moment: " + popup.url());
+  await popup.close();
+  await page.click("#tabSum");
+  await page.goto(SITE + "/");
+  ok((await page.textContent("#recent")).includes("The New Vimeo Player") && await page.locator("#recent .mark").count() === 1, "recent list keeps the Vimeo video");
+  await page.fill("#url", "https://example.com/some/video"); await page.press("#url", "Enter");
+  ok(await page.locator("#url").evaluate((e) => !e.validity.valid), "a site that is not supported: refused in the page");
+
   // right to left
+  await page.evaluate(() => localStorage.setItem("qs.lang", "ar"));
   await page.goto(SITE + "/ar/").catch(() => {});
   if ((await page.evaluate(() => document.documentElement.lang)) === "ar") {
     ok((await page.evaluate(() => document.documentElement.dir)) === "rtl", "Arabic page right to left");

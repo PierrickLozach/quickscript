@@ -27,21 +27,32 @@ like the reviews of Quicktou.ch, Quickpho.to, Quickcli.ps and Tradeboard (29/11/
 | A09 Logging and alerting | Nothing about visitors is logged (privacy by design; Workers observability off). Abuse shows in the Cloudflare dashboard's aggregate analytics and in the Workers AI usage page; the limits above act without anyone watching. |
 | A10 Exceptional conditions | Every failure becomes a short error code (`no_captions`, `private`, `rate`, `ai_busy`, …) shown as a translated message; no stack trace or YouTube answer is ever returned. A summary stream that stops early is detected (it must end with U+001E) and never cached. |
 
-## Transcript sources (added 01/12/2026)
+## Transcript sources and the fetcher (updated 01/12/2026)
 
-YouTube refuses data-centre servers (Cloudflare, Google Apps Script tested). The Worker tries, in order
-(`SOURCES` in `site/wrangler.jsonc`, `site/src/sources.js`): YouTube directly, an optional relay on a
-home connection (`tools/relay/`), then public Invidious servers.
+Video sites refuse data-centre servers (Cloudflare and Google Apps Script tested: "Sign in to confirm
+you're not a bot"), and a public Invidious server rate-limits after a few videos (8 of 15 in a row,
+then nothing). The Worker therefore asks, in order (`SOURCES` in `site/wrangler.jsonc`, `site/src/sources.js`):
+the **fetcher** (`tools/fetcher/`, on a home connection, reached through a Cloudflare Tunnel), YouTube
+directly, then Invidious.
 
-- **Invidious** servers are run by volunteers: what they return is untrusted. Subtitles are parsed as
-  text (tags removed, entities decoded, shown with `textContent`), capped at 12 MB, with 10 s timeouts.
-  A hostile server could at worst return a wrong transcript for that video. They receive the video id
-  only, from Cloudflare, never the visitor's address (privacy page updated in 12 languages).
-- **Relay**: one path (`GET /player?v=<id>`), bearer token of 32+ characters compared in constant time
-  (hashed first), 60 requests a minute, 10 s timeout, 4 MB cap, listens on 127.0.0.1 by default and
-  runs as a non-root user in Docker; reached through a Cloudflare Tunnel, so no router port is opened.
-  It returns only the subtitle part of YouTube's answer; the Worker re-checks every subtitle address
-  (`www.youtube.com/api/timedtext` only) before fetching it. The token lives in Worker secrets, never in the code.
+The fetcher is the most exposed part: a program on the owner's own machine that downloads what a
+visitor names. What protects it:
+
+| Risk | What is done |
+|---|---|
+| Anyone calling it | Reachable only through the tunnel (no port opened on the router; it listens on 127.0.0.1). One bearer token of 64 hex characters, kept in a 0600 file on the machine and in Worker secrets, compared in constant time after hashing; nothing answers without it, `/health` included (tested). |
+| SSRF: making it fetch an internal address | Links must be `https://` (http upgraded) on a host of `platforms.js` or a subdomain, with no user, password or port, at most 600 characters; checked in the page, the Worker and the fetcher. yt-dlp runs with `--use-extractors default,-generic` (its "generic" extractor, which opens any address, is off), `--ignore-config`, `--no-playlist`. Tested with 127.0.0.1, 169.254.169.254, 192.168.x, file://, look-alike hosts. |
+| Command injection | Programs are started without a shell (`spawn` with an argument list), the link always after `--`, so a link can never be read as an option (`--exec=…` tested). |
+| Resource abuse | 3 subtitle jobs at a time, one transcription at a time, 40 jobs queued at most, 120 new jobs per 10 minutes; one job per link (asking again returns the same job); timeouts on every program; audio ≤ 600 MB and ≤ 4 hours; subtitles ≤ 20 MB; request bodies ≤ 2 KB. Per-visitor limits in the Worker as well. |
+| Data on the machine | Audio is deleted as soon as it is transcribed (temporary folder removed in a `finally`, tested); transcripts kept 7 days in `~/.quickscript/cache` (mode 0700); the fetcher never sees visitors' addresses, only links. No stream or subtitle address is returned. |
+| A compromised fetcher | The Worker treats its answers as untrusted: only known fields, sizes capped, track keys checked, thumbnails accepted only as a JPEG `data:` address (no outside picture can be loaded), text shown with `textContent`. |
+| Tools | yt-dlp, ffmpeg, whisper.cpp and cloudflared come from Homebrew; keep them updated (`brew upgrade yt-dlp` when a site changes). Whisper's model and the voice detector come from the whisper.cpp project on Hugging Face (SHA-256 of the model: 394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2). |
+
+Other sites in the list: when they require a sign-in (some Instagram, Facebook, Vimeo videos), the
+fetcher says so (`login`); it holds no account and no cookies, by design.
+
+- **Invidious** answers are untrusted too: parsed as text, capped at 12 MB, 10 s timeouts; they
+  receive the video id only, from Cloudflare.
 
 ## OWASP Top 10 for LLM Applications 2025
 
@@ -73,4 +84,5 @@ The only "agent" step, fetching from YouTube, is plain code with fixed addresses
 
 - The site-wide limit is per Cloudflare location, not global: it slows a crowd of addresses down but is not a hard daily budget. Set a spending alert in Cloudflare (Workers AI) if the account is on the Paid plan.
 - The origin check stops other web pages, not scripts that fake the headers: those are held by the per-visitor limits.
-- YouTube refuses Cloudflare's addresses (since 01/12/2026): transcripts depend on Invidious volunteers until the relay is set up. When every source fails, the page says YouTube is limiting requests and offers Try again.
+- Transcripts depend on the fetcher's machine being on and connected. When it is off, YouTube links fall back to Invidious (unreliable) and other sites fail with "The transcript server is unreachable".
+- The fetcher runs on the owner's Mac for now: put it on an always-on machine (NAS) for 24/7 service (tools/fetcher/README.md).

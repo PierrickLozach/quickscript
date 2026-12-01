@@ -18,14 +18,14 @@
   "footer_free": "Software livre (AGPL)",
   "footer_not_affiliated": "Não afiliado ao YouTube ou ao Google.",
   "home_title": "Transcrição do YouTube e resumo com IA, gratuito – {{name}}",
-  "home_description": "Cole um link do YouTube para ler a transcrição completa do vídeo e um resumo curto feito por IA com marcações de tempo clicáveis. Gratuito, sem conta, em 12 idiomas. Copie ou baixe em TXT ou SRT.",
-  "h1": "Transcrição do YouTube e resumo com IA",
-  "lead": "Cole um link: leia o vídeo inteiro em segundos, ou só os pontos principais.",
-  "placeholder": "Cole um link do YouTube",
+  "home_description": "Cole um link do YouTube, Vimeo, TikTok, TED ou de outro vídeo para ler sua transcrição completa e um resumo curto feito por IA com marcações de tempo clicáveis. Vídeos sem legendas são transcritos a partir do áudio. Gratuito, sem conta, 12 idiomas.",
+  "h1": "Transcrição de vídeo e resumo por IA",
+  "lead": "Cole um link do YouTube, Vimeo, TikTok, TED e muito mais: leia o vídeo inteiro em segundos, ou apenas os pontos principais.",
+  "placeholder": "Cole o link de um vídeo",
   "go": "Obter transcrição",
   "hint": "Dica: em qualquer link do YouTube, troque <code>youtube.com</code> por <code>{{domain}}</code>.",
   "how_1_t": "Cole um link",
-  "how_1": "Um vídeo, um Short ou a gravação de uma live: qualquer vídeo público do YouTube com legendas, digitadas ou automáticas.",
+  "how_1": "Um vídeo do YouTube ou Short, ou um vídeo do Vimeo, TikTok, Dailymotion, TED, X, Twitch e outros. Sem legendas? O áudio é transcrito.",
   "how_2_t": "Leia o resumo",
   "how_2": "Uma IA resume o vídeo no seu idioma. Cada ponto tem uma marcação de tempo: clique nela para assistir aquele momento.",
   "how_3_t": "Guarde a transcrição",
@@ -34,27 +34,27 @@
   "faq": [
     [
       "É gratuito?",
-      "Sim. Não há conta, assinatura nem limite para uso normal. O site não exibe anúncios e não rastreia você."
+      "Sim. Não há conta, nem assinatura, nem limite para uso normal. O site não exibe anúncios e não rastreia você."
     ],
     [
       "Quais vídeos funcionam?",
-      "Qualquer vídeo público do YouTube que tenha legendas: digitadas pelo autor ou automáticas. A maioria dos vídeos com fala tem legendas automáticas. Vídeos privados, exclusivos para membros e com restrição de idade não podem ser lidos, nem uma transmissão em direto antes de terminar."
+      "Vídeos públicos do YouTube, Vimeo, TikTok, Dailymotion, TED, X, Facebook, Instagram, Twitch, Loom, Rumble, SoundCloud, Reddit e alguns outros. Quando um vídeo tem legendas (digitadas pelo autor ou automáticas), elas são usadas; quando não tem nenhuma, o áudio é transcrito por uma IA. Vídeos privados, exclusivos para membros ou com restrição de idade não podem ser lidos, nem uma transmissão ao vivo antes de terminar; alguns sites só mostram os vídeos a usuários que fizeram login."
     ],
     [
-      "Em qual idioma fica o resumo?",
-      "No idioma do site por padrão, independente do idioma do vídeo. Você pode escolher qualquer um dos 12 idiomas acima do resumo. A transcrição permanece no idioma das legendas; quando um vídeo tem várias, escolha uma na aba Transcrição."
+      "Em que idioma está o resumo?",
+      "No idioma do site por padrão, independentemente do idioma do vídeo. Você pode escolher qualquer um dos 12 idiomas acima do resumo. A transcrição permanece no idioma das legendas; quando um vídeo tem várias, escolha uma na guia Transcrição."
     ],
     [
       "Posso confiar no resumo?",
-      "Ele é escrito por uma IA a partir da transcrição e geralmente é preciso, mas pode deixar passar um detalhe ou cometer algum erro, especialmente com legendas automáticas. Cada ponto tem um link para o momento do vídeo de onde vem, então você pode confirmar com um clique."
+      "Ele é escrito por uma IA a partir da transcrição e costuma ser preciso, mas pode deixar passar alguma nuance ou errar um detalhe, especialmente com legendas automáticas. Cada ponto tem um link para o momento do vídeo de onde vem, para que você possa verificar com um clique."
     ],
     [
-      "Posso baixar a transcrição?",
-      "Sim: copie, ou baixe como arquivo TXT (com ou sem marcações de tempo) ou como legendas SRT, que players de vídeo e editores abrem."
+      "Posso fazer o download da transcrição?",
+      "Sim: copie-a, ou faça o download como um arquivo TXT (com ou sem marcações de tempo) ou como legendas SRT, que players e editores de vídeo conseguem abrir."
     ],
     [
-      "Vocês guardam os vídeos que eu assisto?",
-      "Não há conta nem histórico do nosso lado. A lista dos seus vídeos recentes fica salva apenas no seu próprio navegador, e você pode apagá-la quando quiser. Veja a página de privacidade para mais detalhes."
+      "Vocês guardam os vídeos que eu vejo?",
+      "Não há conta, nem histórico do nosso lado. A lista dos seus vídeos recentes é guardada apenas no seu próprio navegador, e você pode limpá-la a qualquer momento. Veja a página de privacidade para mais detalhes."
     ]
   ],
   "ui": {
@@ -79,30 +79,47 @@
     "retry": "Tentar novamente",
     "ai_note": "Escrito por IA a partir da transcrição: pode conter erros. Clique em uma marcação de tempo para verificar.",
     "cut_note": "Este vídeo é muito longo: o resumo vai até {t}.",
-    "err_invalid": "Isto não é um link de vídeo do YouTube. Cole o endereço de um vídeo, por exemplo https://www.youtube.com/watch?v=…",
+    "err_invalid": "Este link não é um que o site consiga ler. Cole o endereço de um vídeo do YouTube, Vimeo, TikTok, Dailymotion, TED, X, Twitch ou de outro site compatível.",
     "err_unavailable": "Este vídeo não existe ou foi removido.",
     "err_private": "Este vídeo é privado ou exclusivo para membros, então suas legendas não podem ser lidas.",
     "err_age": "Este vídeo tem restrição de idade: o YouTube só o exibe a usuários conectados, então suas legendas não podem ser lidas.",
-    "err_no_captions": "Este vídeo não tem legendas (nem digitadas, nem automáticas), então não há transcrição para mostrar.",
+    "err_no_captions": "Este vídeo não tem legendas e seu áudio não pôde ser lido, então não há transcrição para mostrar.",
     "err_live": "Esta é uma transmissão em direto. A transcrição poderá ser lida depois que a transmissão terminar.",
-    "err_youtube": "O YouTube não respondeu como esperado. Tente novamente em um instante.",
+    "err_youtube": "O site do vídeo não respondeu como esperado. Tente novamente em um momento.",
     "err_youtube_busy": "O YouTube está limitando as solicitações agora. Tente novamente em um minuto.",
-    "err_too_large": "Esta transcrição é muito grande para ser lida aqui.",
+    "err_too_large": "Esta transcrição é grande demais para ser lida aqui.",
     "err_rate": "Muitas solicitações em pouco tempo. Espere um minuto e tente novamente.",
     "err_ai_busy": "Não foi possível gerar o resumo agora. A transcrição está disponível; tente o resumo novamente em um instante.",
     "err_ai_quota": "Os resumos estão pausados até amanhã (limite diário atingido). A transcrição ainda está disponível.",
     "err_network": "A conexão foi perdida. Verifique sua rede e tente novamente.",
     "err_interrupted": "O resumo parou antes do final.",
-    "err_origin": "Esta solicitação foi recusada."
+    "err_origin": "Esta solicitação foi recusada.",
+    "stage_info": "Abrindo o vídeo…",
+    "stage_waiting": "Sem legendas neste vídeo: o áudio será transcrito. Aguardando o transcritor…",
+    "stage_audio": "Sem legendas neste vídeo: baixando o áudio… {p}%",
+    "stage_transcribing": "Transcrevendo o áudio… {p}%",
+    "stage_eta": "Cerca de {t} restantes",
+    "transcribed_note": "Este vídeo não tem legendas: esta transcrição foi feita a partir do áudio por uma IA (Whisper). Nomes e palavras raras podem estar incorretos.",
+    "whisper_track": "Transcrito a partir do áudio (IA)",
+    "open_on": "Abrir em {site}",
+    "err_unsupported": "Este link não leva a um único vídeo que o site consiga ler (um canal, uma playlist ou uma página sem vídeo?). Cole o link do próprio vídeo.",
+    "err_login": "Este site só mostra este vídeo a usuários que fizeram login, por isso ele não pode ser lido aqui.",
+    "err_too_long": "Este vídeo não tem legendas e é longo demais para ser transcrito aqui (no máximo 4 horas).",
+    "err_no_speech": "Nenhuma fala foi detectada neste vídeo (apenas música ou silêncio), então não há transcrição.",
+    "err_busy": "Muitos vídeos estão sendo transcritos agora. Tente novamente em alguns minutos.",
+    "err_fetcher_down": "O servidor de transcrição está inacessível no momento. Tente novamente em alguns minutos.",
+    "err_blocked": "O site do vídeo está recusando nossas solicitações no momento. Tente novamente em alguns minutos.",
+    "err_not_ready": "A transcrição ainda não está pronta. Tente novamente em um momento.",
+    "err_timeout": "O site do vídeo demorou demais para responder. Tente novamente em um momento."
   },
   "about_title": "Sobre – {{name}}",
   "about_description": "Quem faz o Quickscri.pt, a ferramenta gratuita de transcrição do YouTube e resumo com IA, como funciona e quanto custa.",
   "about_h1": "Sobre o {{name}}",
-  "about_body": "<p>{{name}} lê as legendas de um vídeo do YouTube e as transforma em uma transcrição organizada e um resumo curto. É feito para o momento em que você quer saber o que um vídeo diz sem precisar assistir tudo, ou precisa citá-lo, pesquisá-lo ou guardar uma cópia.</p><h2>Como funciona</h2><p>Quando você cola um link, o servidor do site pede ao YouTube as legendas do vídeo (digitadas pelo autor, quando existem, ou as automáticas, caso contrário). O resumo é então escrito por um modelo de IA que roda na Cloudflare, a empresa que hospeda o site (Gemma, do Google, no Cloudflare Workers AI). Nenhuma outra empresa recebe a transcrição.</p><p>O resumo usa apenas o que é dito no vídeo. Cada ponto termina com o horário em que é discutido, para que você possa verificar com um clique.</p><h2>Quem faz</h2><p>{{name}} é feito por {{publisher.name}}, na França, como um projeto pessoal gratuito, ao lado do <a href=\"https://quicktou.ch\">Quicktou.ch</a> (um editor de PDF e documentos). O site não tem anúncios, contas nem rastreamento. Seu código-fonte é software livre (AGPL).</p><p>Uma pergunta ou uma ideia? Escreva para <a href=\"mailto:{{publisher.email}}\">{{publisher.email}}</a>.</p><p>{{name}} não é afiliado ao YouTube ou ao Google. YouTube é uma marca registrada do Google LLC.</p>",
+  "about_body": "<p>{{name}} lê as legendas de um vídeo do YouTube e as transforma em uma transcrição organizada e um resumo curto. Foi feito para o momento em que você quer saber o que um vídeo diz sem assistir a ele todo, ou precisa citá-lo, buscar nele ou guardar uma cópia.</p><h2>Como funciona</h2><p>Quando você cola um link, o site lê as legendas do vídeo: digitadas pelo autor quando existem, ou as automáticas caso contrário. Os sites de vídeo recusam a maioria das solicitações provenientes de centros de dados, então isso é feito pelo próprio servidor de transcrição do editor, numa conexão doméstica, com a ferramenta de código aberto yt-dlp. Quando um vídeo não tem nenhuma legenda, esse servidor baixa o áudio e o transcreve com o Whisper, um modelo de reconhecimento de fala de código aberto, e depois exclui o áudio.</p><p>O resumo é escrito por um modelo de IA que é executado na Cloudflare, a hospedeira do site (Gemma, do Google, no Cloudflare Workers AI). Ele usa apenas o que é dito no vídeo, e cada ponto termina com o momento em que é discutido, para que você possa verificar com um clique.</p><h2>Quem faz</h2><p>{{name}} é feito por {{publisher.name}}, na França, como um projeto paralelo gratuito, junto com o <a href=\"https://quicktou.ch\">Quicktou.ch</a> (um editor de PDF e documentos). O site não tem anúncios, contas nem rastreamento. Seu código-fonte é software livre (AGPL).</p><p>Uma dúvida ou uma ideia? Escreva para <a href=\"mailto:{{publisher.email}}\">{{publisher.email}}</a>.</p><p>{{name}} não é afiliado ao YouTube ou ao Google. YouTube é uma marca registrada da Google LLC.</p>",
   "privacy_title": "Privacidade – {{name}}",
   "privacy_description": "O que o Quickscri.pt faz com seus dados: sem conta, sem cookies, sem rastreamento. O que é enviado ao YouTube e à Cloudflare, e o que fica no seu navegador.",
   "privacy_h1": "Privacidade",
-  "privacy_body": "<p>Atualizado em {{updated}}. Em resumo: sem conta, sem cookies, sem publicidade e sem rastreamento. O site precisa saber qual vídeo você quer, e nada mais.</p><h2>O que acontece quando você cola um link</h2><ul><li>O servidor do site (um Cloudflare Worker) pede ao YouTube os detalhes e as legendas do vídeo. O YouTube vê uma solicitação vinda da Cloudflare, não de você: seu endereço não é compartilhado.</li><li>Quando o YouTube recusa os servidores da Cloudflare, as legendas são obtidas através de um servidor público Invidious (uma interface livre do YouTube mantida por voluntários) ou de um relay gerido pelo editor. Eles recebem apenas o identificador do vídeo, a partir da Cloudflare, nunca o seu endereço.</li><li>O resumo é escrito por um modelo de IA executado pela Cloudflare (Workers AI) apenas a partir da transcrição. Nenhum dado seu é enviado junto, e o texto não é usado para treinar modelos.</li><li>Para que a próxima pessoa que pedir o mesmo vídeo o receba mais rápido, a transcrição e o resumo podem ficar guardados no cache da Cloudflare, por vídeo e não por visitante, por até 30 dias.</li></ul><h2>O que a Cloudflare processa</h2><p>Como em qualquer site, o hospedeiro recebe seu endereço IP e dados do navegador para entregar as páginas. Seu endereço também é usado, por um minuto, para limitar o número de solicitações por visitante (proteção contra abusos). O site não mantém registros nem estatísticas. Política da própria Cloudflare: <a href=\"https://www.cloudflare.com/privacypolicy/\">cloudflare.com/privacypolicy</a>.</p><h2>Imagens e player do YouTube</h2><p>A imagem do vídeo é carregada do servidor de imagens do YouTube (i.ytimg.com), que portanto vê seu endereço. O player só é carregado quando você clica em Reproduzir, a partir de youtube-nocookie.com (modo de privacidade reforçada do YouTube); a partir daí, a política de privacidade do Google se aplica: <a href=\"https://policies.google.com/privacy\">policies.google.com/privacy</a>.</p><h2>O que fica no seu navegador</h2><p>Seu navegador guarda, em seu armazenamento local, o idioma que você escolheu, o idioma do resumo e seus últimos 8 vídeos com os respectivos resumos. Isso nunca é enviado para nós. Remova com o botão Limpar abaixo da caixa de busca, ou limpando os dados do site no seu navegador.</p><h2>Cookies</h2><p>{{name}} não define cookies. O YouTube pode definir os seus próprios quando você reproduz um vídeo.</p><h2>Seus direitos</h2><p>O site não guarda dados pessoais seus, então não há nada para acessar ou excluir do nosso lado. Para qualquer dúvida, ou para exercer seus direitos sob o GDPR: <a href=\"mailto:{{publisher.email}}\">{{publisher.email}}</a>. Você também pode contatar a autoridade francesa de proteção de dados (CNIL, cnil.fr).</p><p><em>Esta página é uma tradução; em caso de divergência, prevalece a versão em francês.</em></p>",
+  "privacy_body": "<p>Atualizado em {{updated}}. Em resumo: sem conta, sem cookies, sem publicidade e sem rastreamento. O site precisa saber apenas qual vídeo você quer, nada mais.</p><h2>O que acontece quando você cola um link</h2><ul><li>O servidor do site (um Cloudflare Worker) pede ao site do vídeo os detalhes e as legendas do vídeo. O site do vídeo vê uma solicitação dos nossos servidores, não a sua: seu endereço não é transmitido.</li><li>A maioria dos sites de vídeo recusa solicitações provenientes de centros de dados como os da Cloudflare. Por isso, o link é enviado, a partir da Cloudflare e sem o seu endereço, para o próprio servidor de transcrição do editor, numa conexão doméstica de internet, que lê as legendas do vídeo (com a ferramenta de código aberto yt-dlp) ou, quando não há nenhuma, baixa o áudio e o transcreve ali mesmo com um modelo de IA (Whisper). O áudio é excluído logo após ser transcrito; a transcrição é mantida lá por 7 dias para que a próxima solicitação seja instantânea. Como último recurso para o YouTube, um servidor Invidious público (uma interface de código aberto para o YouTube mantida por voluntários) pode receber o ID do vídeo.</li><li>O resumo é escrito por um modelo de IA executado pela Cloudflare (Workers AI) com base apenas na transcrição. Nenhuma informação sobre você é enviada junto, e o texto não é usado para treinar modelos.</li><li>Para que a próxima pessoa que pedir o mesmo vídeo receba a resposta mais rápido, a transcrição e o resumo podem ser mantidos no cache da Cloudflare, por vídeo e não por visitante, por até 30 dias.</li></ul><h2>O que a Cloudflare processa</h2><p>Como qualquer site, o servidor hospedeiro recebe seu endereço IP e dados do navegador para entregar as páginas. Seu endereço também é usado, por um minuto, para limitar o número de solicitações por visitante (proteção contra abusos). O site não mantém registros nem estatísticas. Política própria da Cloudflare: <a href=\"https://www.cloudflare.com/privacypolicy/\">cloudflare.com/privacypolicy</a>.</p><h2>Imagens e player do YouTube</h2><p>A imagem do vídeo é carregada do servidor de imagens do YouTube (i.ytimg.com), que portanto vê seu endereço. O player só é carregado quando você aperta Play, a partir de youtube-nocookie.com (o modo de privacidade reforçada do YouTube); a partir daí, a política de privacidade do Google se aplica: <a href=\"https://policies.google.com/privacy\">policies.google.com/privacy</a>.</p><h2>O que fica no seu navegador</h2><p>Seu navegador mantém, em seu armazenamento local, o idioma que você escolheu, o idioma do resumo e seus últimos 8 vídeos com seus resumos. Isso nunca é enviado para nós. Remova-o com o botão Limpar abaixo da caixa de busca, ou limpando os dados do site no seu navegador.</p><h2>Cookies</h2><p>{{name}} não define nenhum cookie. O YouTube pode definir os seus próprios quando você reproduz um vídeo.</p><h2>Seus direitos</h2><p>O site não armazena nenhum dado pessoal sobre você, portanto não há nada para acessar ou excluir do nosso lado. Para qualquer dúvida, ou para exercer seus direitos sob o GDPR: <a href=\"mailto:{{publisher.email}}\">{{publisher.email}}</a>. Você também pode contatar a autoridade francesa de proteção de dados (CNIL, cnil.fr).</p><p><em>Esta página é uma tradução; em caso de diferença, a versão em francês prevalece.</em></p>",
   "terms_title": "Termos de uso – {{name}}",
   "terms_description": "Os termos de uso do Quickscri.pt, a ferramenta gratuita de transcrição do YouTube e resumo com IA.",
   "terms_h1": "Termos de uso",

@@ -18,14 +18,14 @@
   "footer_free": "Freie Software (AGPL)",
   "footer_not_affiliated": "Nicht mit YouTube oder Google verbunden.",
   "home_title": "YouTube-Transkript und KI-Zusammenfassung, kostenlos – {{name}}",
-  "home_description": "Füge einen YouTube-Link ein, um das vollständige Transkript des Videos und eine kurze KI-Zusammenfassung mit klickbaren Zeitstempeln zu lesen. Kostenlos, ohne Konto, in 12 Sprachen. Kopieren oder als TXT oder SRT herunterladen.",
-  "h1": "YouTube-Transkript & KI-Zusammenfassung",
-  "lead": "Füge einen Link ein: Lies das ganze Video in Sekunden, oder nur die wichtigsten Punkte.",
-  "placeholder": "YouTube-Link einfügen",
+  "home_description": "Füge einen Link zu einem Video von YouTube, Vimeo, TikTok, TED oder einer anderen Plattform ein, um das vollständige Transkript und eine kurze KI-Zusammenfassung mit anklickbaren Zeitstempeln zu lesen. Videos ohne Untertitel werden aus ihrem Ton transkribiert. Kostenlos, ohne Konto, 12 Sprachen.",
+  "h1": "Videotranskript & KI-Zusammenfassung",
+  "lead": "Füge einen Link von YouTube, Vimeo, TikTok, TED und mehr ein: Lies das ganze Video in Sekunden oder nur die wichtigsten Punkte.",
+  "placeholder": "Videolink einfügen",
   "go": "Transkript abrufen",
   "hint": "Tipp: Ersetze in jedem YouTube-Link <code>youtube.com</code> durch <code>{{domain}}</code>.",
   "how_1_t": "Link einfügen",
-  "how_1": "Ein Video, ein Short oder eine Live-Aufzeichnung: jedes öffentliche YouTube-Video mit Untertiteln, erstellt oder automatisch.",
+  "how_1": "Ein YouTube-Video oder Short, oder ein Video von Vimeo, TikTok, Dailymotion, TED, X, Twitch und mehr. Keine Untertitel? Der Ton wird transkribiert.",
   "how_2_t": "Zusammenfassung lesen",
   "how_2": "Eine KI fasst das Video in deiner Sprache zusammen. Jeder Punkt hat einen Zeitstempel: klicke darauf, um diesen Moment abzuspielen.",
   "how_3_t": "Transkript behalten",
@@ -34,27 +34,27 @@
   "faq": [
     [
       "Ist es kostenlos?",
-      "Ja. Es gibt kein Konto, kein Abo und bei normaler Nutzung keine Begrenzung. Die Seite zeigt keine Werbung und verfolgt dich nicht."
+      "Ja. Es gibt kein Konto, kein Abonnement und keine Begrenzung bei normaler Nutzung. Die Seite zeigt keine Werbung und verfolgt dich nicht."
     ],
     [
       "Welche Videos funktionieren?",
-      "Jedes öffentliche YouTube-Video mit Untertiteln: vom Ersteller erstellt oder automatisch. Die meisten Videos mit Sprache haben automatische Untertitel. Private Videos, Videos nur für Mitglieder und altersbeschränkte Videos können nicht gelesen werden, ebenso wenig ein Livestream, bevor er beendet ist."
+      "Öffentliche Videos von YouTube, Vimeo, TikTok, Dailymotion, TED, X, Facebook, Instagram, Twitch, Loom, Rumble, SoundCloud, Reddit und einigen weiteren. Wenn ein Video Untertitel hat (vom Autor erstellt oder automatisch), werden diese verwendet; wenn nicht, wird der Ton von einer KI transkribiert. Private, nur für Mitglieder zugängliche und altersbeschränkte Videos können nicht gelesen werden, ebenso wenig ein Livestream vor seinem Ende; manche Seiten zeigen ihre Videos nur angemeldeten Nutzern."
     ],
     [
       "In welcher Sprache ist die Zusammenfassung?",
-      "Standardmäßig in der Sprache der Website, unabhängig von der Sprache des Videos. Du kannst über der Zusammenfassung eine von 12 Sprachen wählen. Das Transkript bleibt in der Sprache der Untertitel; wenn ein Video mehrere hat, wähle eine im Tab Transkript."
+      "Standardmäßig in der Sprache der Seite, unabhängig von der Sprache des Videos. Du kannst über der Zusammenfassung eine von 12 Sprachen auswählen. Das Transkript bleibt in der Sprache der Untertitel; wenn ein Video mehrere hat, wähle eine davon im Tab Transkript."
     ],
     [
       "Kann ich der Zusammenfassung vertrauen?",
-      "Sie wird von einer KI anhand des Transkripts geschrieben und ist meist zutreffend, kann aber eine Nuance übersehen oder ein Detail falsch wiedergeben, besonders bei automatischen Untertiteln. Jeder Punkt verlinkt auf den Moment im Video, aus dem er stammt, sodass du ihn mit einem Klick überprüfen kannst."
+      "Sie wird von einer KI anhand des Transkripts erstellt und ist meist zutreffend, kann aber eine Nuance übersehen oder ein Detail falsch wiedergeben, besonders bei automatischen Untertiteln. Jeder Punkt verlinkt zu der Stelle im Video, aus der er stammt, sodass du ihn mit einem Klick überprüfen kannst."
     ],
     [
       "Kann ich das Transkript herunterladen?",
-      "Ja: kopiere es, oder lade es als TXT-Datei (mit oder ohne Zeitstempel) oder als SRT-Untertitel herunter, die Videoplayer und Editoren öffnen können."
+      "Ja: Du kannst es kopieren oder als TXT-Datei herunterladen (mit oder ohne Zeitstempel) oder als SRT-Untertitel, die Videoplayer und Schnittprogramme öffnen können."
     ],
     [
-      "Behaltet ihr die Videos, die ich mir ansehe?",
-      "Kein Konto, kein Verlauf bei uns. Die Liste deiner letzten Videos wird nur in deinem eigenen Browser gespeichert, und du kannst sie jederzeit löschen. Details dazu auf der Datenschutzseite."
+      "Speichert ihr die Videos, die ich mir ansehe?",
+      "Kein Konto, kein Verlauf auf unserer Seite. Die Liste deiner zuletzt angesehenen Videos wird nur in deinem eigenen Browser gespeichert, und du kannst sie jederzeit löschen. Details findest du auf der Datenschutzseite."
     ]
   ],
   "ui": {
@@ -79,13 +79,13 @@
     "retry": "Erneut versuchen",
     "ai_note": "Von KI anhand des Transkripts erstellt: kann fehlerhaft sein. Klicke auf einen Zeitstempel zur Überprüfung.",
     "cut_note": "Dieses Video ist sehr lang: Die Zusammenfassung reicht bis {t}.",
-    "err_invalid": "Das ist kein Link zu einem YouTube-Video. Füge die Adresse eines Videos ein, zum Beispiel https://www.youtube.com/watch?v=…",
+    "err_invalid": "Dieser Link kann von der Seite nicht gelesen werden. Füge die Adresse eines Videos von YouTube, Vimeo, TikTok, Dailymotion, TED, X, Twitch oder einer anderen unterstützten Plattform ein.",
     "err_unavailable": "Dieses Video existiert nicht mehr oder wurde entfernt.",
     "err_private": "Dieses Video ist privat oder nur für Mitglieder, daher können seine Untertitel nicht gelesen werden.",
     "err_age": "Dieses Video ist altersbeschränkt: YouTube zeigt es nur angemeldeten Nutzern, daher können seine Untertitel nicht gelesen werden.",
-    "err_no_captions": "Dieses Video hat keine Untertitel (weder erstellte noch automatische), daher gibt es kein Transkript zum Anzeigen.",
+    "err_no_captions": "Dieses Video hat keine Untertitel und sein Ton konnte nicht gelesen werden, daher gibt es kein Transkript anzuzeigen.",
     "err_live": "Das ist ein Livestream. Sein Transkript kann gelesen werden, sobald die Übertragung beendet ist.",
-    "err_youtube": "YouTube hat nicht wie erwartet geantwortet. Versuche es gleich noch einmal.",
+    "err_youtube": "Die Videoplattform hat nicht wie erwartet geantwortet. Versuche es in Kürze erneut.",
     "err_youtube_busy": "YouTube begrenzt derzeit die Anfragen. Versuche es in einer Minute erneut.",
     "err_too_large": "Dieses Transkript ist zu groß, um hier gelesen zu werden.",
     "err_rate": "Zu viele Anfragen in kurzer Zeit. Warte eine Minute und versuche es erneut.",
@@ -93,16 +93,33 @@
     "err_ai_quota": "Zusammenfassungen sind bis morgen pausiert (Tageslimit erreicht). Das Transkript ist weiterhin verfügbar.",
     "err_network": "Die Verbindung wurde unterbrochen. Prüfe dein Netzwerk und versuche es erneut.",
     "err_interrupted": "Die Zusammenfassung wurde vor dem Ende abgebrochen.",
-    "err_origin": "Diese Anfrage wurde abgelehnt."
+    "err_origin": "Diese Anfrage wurde abgelehnt.",
+    "stage_info": "Video wird geöffnet…",
+    "stage_waiting": "Keine Untertitel bei diesem Video: Der Ton wird transkribiert. Warten auf den Transkriptionsdienst…",
+    "stage_audio": "Keine Untertitel bei diesem Video: Ton wird heruntergeladen… {p}%",
+    "stage_transcribing": "Ton wird transkribiert… {p}%",
+    "stage_eta": "Noch etwa {t}",
+    "transcribed_note": "Dieses Video hat keine Untertitel: Dieses Transkript wurde von einer KI (Whisper) aus dem Ton erstellt. Namen und seltene Wörter können falsch sein.",
+    "whisper_track": "Aus dem Ton transkribiert (KI)",
+    "open_on": "Auf {site} öffnen",
+    "err_unsupported": "Dieser Link führt nicht zu einem einzelnen Video, das die Seite lesen kann (ein Kanal, eine Playlist oder eine Seite ohne Video?). Füge den Link zum Video selbst ein.",
+    "err_login": "Diese Plattform zeigt dieses Video nur angemeldeten Nutzern, daher kann es hier nicht gelesen werden.",
+    "err_too_long": "Dieses Video hat keine Untertitel und ist zu lang, um hier transkribiert zu werden (maximal 4 Stunden).",
+    "err_no_speech": "In diesem Video wurde keine Sprache erkannt (nur Musik oder Stille), daher gibt es kein Transkript.",
+    "err_busy": "Momentan werden viele Videos transkribiert. Versuche es in ein paar Minuten erneut.",
+    "err_fetcher_down": "Der Transkriptionsserver ist momentan nicht erreichbar. Versuche es in ein paar Minuten erneut.",
+    "err_blocked": "Die Videoplattform lehnt unsere Anfragen momentan ab. Versuche es in ein paar Minuten erneut.",
+    "err_not_ready": "Das Transkript ist noch nicht fertig. Versuche es in Kürze erneut.",
+    "err_timeout": "Die Videoplattform hat zu lange zum Antworten gebraucht. Versuche es in Kürze erneut."
   },
   "about_title": "Über uns – {{name}}",
   "about_description": "Wer Quickscri.pt macht, das kostenlose Tool für YouTube-Transkripte und KI-Zusammenfassungen, wie es funktioniert und was es kostet.",
   "about_h1": "Über {{name}}",
-  "about_body": "<p>{{name}} liest die Untertitel eines YouTube-Videos und wandelt sie in ein übersichtliches Transkript und eine kurze Zusammenfassung um. Es ist für den Moment gedacht, in dem du wissen willst, was ein Video sagt, ohne es ganz anzusehen, oder es zitieren, durchsuchen oder eine Kopie behalten möchtest.</p><h2>So funktioniert es</h2><p>Wenn du einen Link einfügst, fragt der Server der Website YouTube nach den Untertiteln des Videos (vom Ersteller erstellte, wenn vorhanden, sonst die automatischen). Die Zusammenfassung wird anschließend von einem KI-Modell erstellt, das bei Cloudflare läuft, dem Hoster der Website (Gemma, von Google, auf Cloudflare Workers AI). Kein anderes Unternehmen erhält das Transkript.</p><p>Die Zusammenfassung verwendet nur das, was im Video gesagt wird. Jeder Punkt endet mit der Zeitangabe, zu der er besprochen wird, sodass du ihn mit einem Klick überprüfen kannst.</p><h2>Wer es macht</h2><p>{{name}} wird von {{publisher.name}} in Frankreich als kostenloses Nebenprojekt erstellt, neben <a href=\"https://quicktou.ch\">Quicktou.ch</a> (ein PDF- und Dokumenteneditor). Die Website zeigt keine Werbung, hat keine Konten und kein Tracking. Ihr Quellcode ist freie Software (AGPL).</p><p>Eine Frage oder eine Idee? Schreib an <a href=\"mailto:{{publisher.email}}\">{{publisher.email}}</a>.</p><p>{{name}} ist nicht mit YouTube oder Google verbunden. YouTube ist eine Marke von Google LLC.</p>",
+  "about_body": "<p>{{name}} liest die Untertitel eines YouTube-Videos und macht daraus ein übersichtliches Transkript und eine kurze Zusammenfassung. Die Seite ist für den Moment gedacht, in dem du wissen möchtest, was in einem Video gesagt wird, ohne es ganz anzusehen, oder es zitieren, durchsuchen oder als Kopie behalten möchtest.</p><h2>So funktioniert es</h2><p>Wenn du einen Link einfügst, liest die Seite die Untertitel des Videos: vom Autor erstellte, wenn es solche gibt, sonst die automatischen. Videoplattformen lehnen die meisten Anfragen von Rechenzentren ab, daher übernimmt dies der eigene Transkriptionsserver des Betreibers auf einem privaten Internetanschluss, mit dem Open-Source-Tool yt-dlp. Wenn ein Video überhaupt keine Untertitel hat, lädt dieser Server den Ton herunter und transkribiert ihn mit Whisper, einem Open-Source-Spracherkennungsmodell, und löscht den Ton anschließend.</p><p>Die Zusammenfassung wird von einem KI-Modell erstellt, das bei Cloudflare läuft, dem Hoster der Seite (Gemma von Google, auf Cloudflare Workers AI). Sie verwendet ausschließlich das, was im Video gesagt wird, und jeder Punkt endet mit der Zeitangabe, zu der er besprochen wird, sodass du ihn mit einem Klick überprüfen kannst.</p><h2>Wer dahintersteht</h2><p>{{name}} wird von {{publisher.name}} in Frankreich als kostenloses Nebenprojekt entwickelt, neben <a href=\"https://quicktou.ch\">Quicktou.ch</a> (einem PDF- und Dokumenteneditor). Die Seite enthält keine Werbung, keine Konten und kein Tracking. Ihr Quellcode ist freie Software (AGPL).</p><p>Eine Frage oder eine Idee? Schreib an <a href=\"mailto:{{publisher.email}}\">{{publisher.email}}</a>.</p><p>{{name}} ist nicht mit YouTube oder Google verbunden. YouTube ist eine Marke von Google LLC.</p>",
   "privacy_title": "Datenschutz – {{name}}",
   "privacy_description": "Was Quickscri.pt mit deinen Daten macht: kein Konto, keine Cookies, kein Tracking. Was an YouTube und Cloudflare gesendet wird und was in deinem Browser bleibt.",
   "privacy_h1": "Datenschutz",
-  "privacy_body": "<p>Aktualisiert am {{updated}}. Kurz gesagt: kein Konto, keine Cookies, keine Werbung und kein Tracking. Die Website muss wissen, welches Video du möchtest, und nichts weiter.</p><h2>Was passiert, wenn du einen Link einfügst</h2><ul><li>Der Server der Website (ein Cloudflare Worker) fragt YouTube nach den Angaben und Untertiteln des Videos. YouTube sieht eine Anfrage von Cloudflare, nicht von dir: deine Adresse wird nicht weitergegeben.</li><li>Wenn YouTube die Server von Cloudflare ablehnt, werden die Untertitel stattdessen über einen öffentlichen Invidious-Server (eine freie YouTube-Oberfläche, von Freiwilligen betrieben) oder über ein Relay des Herausgebers abgerufen. Diese erhalten nur die Kennung des Videos, von Cloudflare aus, nie Ihre Adresse.</li><li>Die Zusammenfassung wird von einem KI-Modell erstellt, das Cloudflare betreibt (Workers AI), ausschließlich anhand des Transkripts. Dabei werden keine Informationen über dich mitgesendet, und der Text wird nicht zum Training von Modellen verwendet.</li><li>Damit die nächste Person, die dasselbe Video anfragt, es schneller erhält, können das Transkript und die Zusammenfassung im Cache von Cloudflare gespeichert werden, pro Video und nicht pro Besucher, für bis zu 30 Tage.</li></ul><h2>Was Cloudflare verarbeitet</h2><p>Wie bei jeder Website erhält der Hoster deine IP-Adresse und Browserdaten, um die Seiten auszuliefern. Deine Adresse wird außerdem für eine Minute verwendet, um die Anzahl der Anfragen pro Besucher zu begrenzen (Schutz vor Missbrauch). Die Website führt keine Protokolle und keine Statistiken. Die eigene Richtlinie von Cloudflare: <a href=\"https://www.cloudflare.com/privacypolicy/\">cloudflare.com/privacypolicy</a>.</p><h2>YouTube-Bilder und Player</h2><p>Das Vorschaubild des Videos wird vom Bildserver von YouTube (i.ytimg.com) geladen, der daher deine Adresse sieht. Der Player wird erst geladen, wenn du auf Abspielen klickst, von youtube-nocookie.com (dem datenschutzfreundlichen Modus von YouTube); von diesem Moment an gilt die Datenschutzrichtlinie von Google: <a href=\"https://policies.google.com/privacy\">policies.google.com/privacy</a>.</p><h2>Was in deinem Browser bleibt</h2><p>Dein Browser speichert in seinem lokalen Speicher die von dir gewählte Sprache, die Sprache der Zusammenfassung und deine letzten 8 Videos mit ihren Zusammenfassungen. Dies wird niemals an uns gesendet. Entferne es über die Schaltfläche „Löschen“ unter dem Suchfeld oder indem du die Daten der Website in deinem Browser löschst.</p><h2>Cookies</h2><p>{{name}} setzt keine Cookies. YouTube kann eigene setzen, sobald du ein Video abspielst.</p><h2>Deine Rechte</h2><p>Die Website speichert keine personenbezogenen Daten über dich, daher gibt es bei uns nichts einzusehen oder zu löschen. Für Fragen oder um deine Rechte gemäß der DSGVO auszuüben: <a href=\"mailto:{{publisher.email}}\">{{publisher.email}}</a>. Du kannst dich auch an die französische Datenschutzbehörde wenden (CNIL, cnil.fr).</p><p><em>Diese Seite ist eine Übersetzung; im Falle von Abweichungen gilt die französische Version.</em></p>",
+  "privacy_body": "<p>Aktualisiert am {{updated}}. Kurz gesagt: kein Konto, keine Cookies, keine Werbung und kein Tracking. Die Seite muss nur wissen, welches Video du möchtest, und sonst nichts.</p><h2>Was passiert, wenn du einen Link einfügst</h2><ul><li>Der Server der Seite (ein Cloudflare Worker) fragt die Videoplattform nach den Details und Untertiteln des Videos. Die Videoplattform sieht eine Anfrage von unseren Servern, nicht von dir: Deine Adresse wird nicht weitergegeben.</li><li>Die meisten Videoplattformen lehnen Anfragen von Rechenzentren wie denen von Cloudflare ab. Der Link wird daher von Cloudflare, ohne deine Adresse, an den eigenen Transkriptionsserver des Betreibers auf einem privaten Internetanschluss weitergegeben, der die Untertitel des Videos liest (mit dem Open-Source-Tool yt-dlp) oder, wenn es keine gibt, den Ton herunterlädt und dort mit einem KI-Modell (Whisper) transkribiert. Der Ton wird sofort nach der Transkription gelöscht; das Transkript wird dort 7 Tage lang aufbewahrt, damit die nächste Anfrage sofort beantwortet werden kann. Als letzte Möglichkeit für YouTube kann ein öffentlicher Invidious-Server (eine von Freiwilligen betriebene Open-Source-Oberfläche für YouTube) die Video-ID erhalten.</li><li>Die Zusammenfassung wird von einem KI-Modell erstellt, das von Cloudflare betrieben wird (Workers AI), ausschließlich auf Basis des Transkripts. Dabei werden keine Informationen über dich mitgesendet, und der Text wird nicht zum Training von Modellen verwendet.</li><li>Damit die nächste Person, die dasselbe Video anfragt, es schneller erhält, können das Transkript und die Zusammenfassung im Cache von Cloudflare gespeichert werden, pro Video und nicht pro Besucher, für bis zu 30 Tage.</li></ul><h2>Was Cloudflare verarbeitet</h2><p>Wie jede Website erhält der Hoster deine IP-Adresse und Browserdaten, um die Seiten auszuliefern. Deine Adresse wird außerdem für eine Minute verwendet, um die Anzahl der Anfragen pro Besucher zu begrenzen (Schutz vor Missbrauch). Die Seite speichert keine Protokolle und keine Statistiken. Die eigene Richtlinie von Cloudflare: <a href=\"https://www.cloudflare.com/privacypolicy/\">cloudflare.com/privacypolicy</a>.</p><h2>YouTube-Bilder und -Player</h2><p>Das Vorschaubild des Videos wird vom Bilderserver von YouTube (i.ytimg.com) geladen, der dadurch deine Adresse sieht. Der Player wird erst geladen, wenn du auf Play drückst, und zwar von youtube-nocookie.com (dem datenschutzfreundlichen Modus von YouTube); von diesem Moment an gilt die Datenschutzrichtlinie von Google: <a href=\"https://policies.google.com/privacy\">policies.google.com/privacy</a>.</p><h2>Was in deinem Browser bleibt</h2><p>Dein Browser speichert in seinem lokalen Speicher die von dir gewählte Sprache, die Sprache der Zusammenfassung sowie deine letzten 8 Videos mit ihren Zusammenfassungen. Dies wird niemals an uns gesendet. Du kannst es mit der Schaltfläche „Löschen“ unter dem Suchfeld entfernen oder indem du die Daten der Seite in deinem Browser löschst.</p><h2>Cookies</h2><p>{{name}} setzt keine Cookies. YouTube kann eigene setzen, sobald du ein Video abspielst.</p><h2>Deine Rechte</h2><p>Die Seite speichert keine personenbezogenen Daten über dich, daher gibt es auf unserer Seite nichts einzusehen oder zu löschen. Bei Fragen oder um deine Rechte gemäß der DSGVO auszuüben: <a href=\"mailto:{{publisher.email}}\">{{publisher.email}}</a>. Du kannst dich auch an die französische Datenschutzbehörde (CNIL, cnil.fr) wenden.</p><p><em>Diese Seite ist eine Übersetzung; im Falle von Abweichungen gilt die französische Version.</em></p>",
   "terms_title": "Nutzungsbedingungen – {{name}}",
   "terms_description": "Die Nutzungsbedingungen von Quickscri.pt, dem kostenlosen Tool für YouTube-Transkripte und KI-Zusammenfassungen.",
   "terms_h1": "Nutzungsbedingungen",

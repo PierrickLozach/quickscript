@@ -79,9 +79,13 @@ def jsonld(l, slug, title, desc, path, h1):
 if PUB.exists(): shutil.rmtree(PUB)
 (PUB / "assets").mkdir(parents=True)
 for f in ("app.js", "site.js", "lang.js", "style.css", "favicon.svg"): shutil.copy(WEB / f, PUB / "assets" / f)
+# the list of video sites: one file, used by the Worker, the page and the fetcher (tools/fetcher/platforms.mjs is a copy)
+shutil.copy(SITE / "src" / "platforms.js", PUB / "assets" / "platforms.js")
+if (ROOT / "tools" / "fetcher" / "platforms.mjs").read_bytes() != (SITE / "src" / "platforms.js").read_bytes():
+    sys.exit("tools/fetcher/platforms.mjs differs from site/src/platforms.js: copy it again")
 shutil.copy(WEB / "icon.png", PUB / "icon.png")
 shutil.copy(ROOT / "LICENSE", PUB / "LICENSE.txt")
-ver = hashlib.sha256(b"".join((WEB / f).read_bytes() for f in sorted(p.name for p in WEB.iterdir() if p.is_file()))).hexdigest()[:10]
+ver = hashlib.sha256(b"".join((WEB / f).read_bytes() for f in sorted(p.name for p in WEB.iterdir() if p.is_file())) + (SITE / "src" / "platforms.js").read_bytes()).hexdigest()[:10]
 
 GLOBE = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>'
 LAYOUT = """<!doctype html>

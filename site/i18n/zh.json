@@ -18,14 +18,14 @@
   "footer_free": "自由软件（AGPL）",
   "footer_not_affiliated": "与 YouTube 或 Google 无关联。",
   "home_title": "YouTube文字稿与AI摘要，免费获取 – {{name}}",
-  "home_description": "粘贴一个 YouTube 链接，即可阅读视频的完整文字稿和带可点击时间戳的简短 AI 摘要。免费使用，无需注册，支持 12 种语言。可复制或下载为 TXT 或 SRT 格式。",
-  "h1": "YouTube文字稿与AI摘要",
-  "lead": "粘贴一个链接：几秒钟内读完整个视频，或只看要点。",
-  "placeholder": "粘贴一个 YouTube 链接",
+  "home_description": "粘贴 YouTube、Vimeo、TikTok、TED 或其他视频链接,即可阅读完整的文字记录和简短的 AI 摘要,并带有可点击的时间戳。没有字幕的视频会根据音频自动生成文字记录。免费,无需注册,支持 12 种语言。",
+  "h1": "视频文字记录与 AI 摘要",
+  "lead": "粘贴来自 YouTube、Vimeo、TikTok、TED 等平台的链接:几秒钟内读完整个视频内容,或者只看关键要点。",
+  "placeholder": "粘贴视频链接",
   "go": "获取文字稿",
   "hint": "小提示：在任意 YouTube 链接中，把 <code>youtube.com</code> 替换为 <code>{{domain}}</code> 即可。",
   "how_1_t": "粘贴链接",
-  "how_1": "一个视频、一个 Shorts 短视频或直播回放：任何带字幕（手动或自动）的公开 YouTube 视频都可以。",
+  "how_1": "YouTube 视频或 Shorts,或来自 Vimeo、TikTok、Dailymotion、TED、X、Twitch 等平台的视频。没有字幕?系统会自动转录音频。",
   "how_2_t": "阅读摘要",
   "how_2": "AI 会用你的语言总结视频内容。每个要点都带有时间戳：点击即可跳转到对应片段播放。",
   "how_3_t": "保存文字稿",
@@ -33,28 +33,28 @@
   "faq_title": "常见问题",
   "faq": [
     [
-      "是免费的吗？",
-      "是的。无需注册，无需订阅，正常使用也没有限制。网站没有广告，也不会追踪你。"
+      "是免费的吗?",
+      "是的。无需注册、无需订阅,正常使用没有任何限制。网站不显示广告,也不会追踪你。"
     ],
     [
-      "哪些视频可以用？",
-      "任何带字幕的公开 YouTube 视频都可以：无论是作者手动添加的字幕，还是自动生成的字幕。大多数有语音的视频都有自动字幕。私密视频、仅会员可见的视频和年龄限制视频无法读取，直播在结束前也无法读取。"
+      "哪些视频可以使用?",
+      "来自 YouTube、Vimeo、TikTok、Dailymotion、TED、X、Facebook、Instagram、Twitch、Loom、Rumble、SoundCloud、Reddit 等平台的公开视频。如果视频带有字幕(作者手动添加或自动生成的),系统会使用这些字幕;如果没有字幕,则会用 AI 转录其音频。私密视频、仅限会员观看的视频和年龄限制视频无法读取,直播在结束前也无法读取;部分网站只对登录用户展示其视频。"
     ],
     [
-      "摘要是用什么语言？",
-      "默认使用网站当前语言，无论视频本身是什么语言。你可以在摘要上方选择 12 种语言中的任意一种。文字稿则保持字幕原本的语言；如果视频有多种字幕，可以在“文字稿”标签中选择一种。"
+      "摘要使用什么语言?",
+      "默认使用网站当前的语言,无论视频本身是什么语言。你可以在摘要上方选择 12 种语言中的任意一种。文字记录则保持字幕原本的语言;当视频有多种字幕时,可以在“文字记录”标签中选择一种。"
     ],
     [
-      "摘要可信吗？",
-      "摘要由 AI 根据文字稿自动生成，通常比较准确，但可能会遗漏细节或出现小错误，尤其是在使用自动字幕时更容易出现。每个要点都链接到视频中对应的时刻，方便你一键核实。"
+      "摘要可信吗?",
+      "摘要由 AI 根据文字记录生成,通常比较准确,但也可能遗漏某些细微之处或在某个细节上出错,尤其是在使用自动字幕时。每个要点都链接到视频中相应的时刻,方便你一键核实。"
     ],
     [
-      "可以下载文字稿吗？",
-      "可以：直接复制，或下载为 TXT 文本文件（可带或不带时间戳），也可以下载为 SRT 字幕文件，适用于各类播放器和编辑软件。"
+      "可以下载文字记录吗?",
+      "可以:你可以复制文字记录,或将其下载为 TXT 文件(可选是否包含时间戳),或下载为 SRT 字幕文件,视频播放器和编辑软件都能打开。"
     ],
     [
-      "你们会保存我看过的视频吗？",
-      "不需要注册，我们这边也不保存历史记录。你最近看过的视频列表只保存在你自己的浏览器中，随时可以清除。详情请见隐私政策页面。"
+      "你们会保存我看过的视频吗?",
+      "无需注册,我们这边也不保存任何记录。你最近观看的视频列表只保存在你自己的浏览器中,你可以随时清除它。详情请查看隐私政策页面。"
     ]
   ],
   "ui": {
@@ -79,30 +79,47 @@
     "retry": "重试",
     "ai_note": "由 AI 根据文字稿生成，内容可能有误。点击时间戳即可核实。",
     "cut_note": "该视频很长：摘要只涵盖到 {t}。",
-    "err_invalid": "这不是一个 YouTube 视频链接。请粘贴视频地址，例如 https://www.youtube.com/watch?v=…",
+    "err_invalid": "这个链接无法被网站读取。请粘贴 YouTube、Vimeo、TikTok、Dailymotion、TED、X、Twitch 或其他支持网站上的视频地址。",
     "err_unavailable": "该视频不存在或已被删除。",
     "err_private": "该视频为私密或仅会员可见，无法读取其字幕。",
     "err_age": "该视频设有年龄限制：YouTube 仅向已登录用户显示，因此无法读取其字幕。",
-    "err_no_captions": "该视频没有字幕（无论手动还是自动生成），因此没有文字稿可显示。",
+    "err_no_captions": "这个视频没有字幕,其音频也无法读取,因此没有可显示的文字记录。",
     "err_live": "这是一场直播。直播结束后才能读取其文字稿。",
-    "err_youtube": "YouTube 的响应出现异常。请稍后再试。",
+    "err_youtube": "视频网站没有按预期返回结果。请稍后再试。",
     "err_youtube_busy": "YouTube 当前限制了请求频率。请一分钟后再试。",
-    "err_too_large": "该文字稿内容过长，无法在此显示。",
+    "err_too_large": "此文字记录过大,无法在这里读取。",
     "err_rate": "短时间内请求次数过多。请等待一分钟后再试。",
     "err_ai_busy": "暂时无法生成摘要。文字稿仍可查看，请稍后再试一次摘要功能。",
     "err_ai_quota": "摘要功能已暂停，将于明天恢复（已达每日上限）。文字稿仍可正常查看。",
     "err_network": "网络连接已中断。请检查网络后重试。",
     "err_interrupted": "摘要生成未能完成。",
-    "err_origin": "该请求已被拒绝。"
+    "err_origin": "该请求已被拒绝。",
+    "stage_info": "正在打开视频…",
+    "stage_waiting": "该视频没有字幕:将对其音频进行转录。正在等待转录服务…",
+    "stage_audio": "该视频没有字幕:正在下载音频… {p}%",
+    "stage_transcribing": "正在转录音频… {p}%",
+    "stage_eta": "大约还需 {t}",
+    "transcribed_note": "该视频没有字幕:此文字记录是由 AI(Whisper)根据其音频生成的。人名和生僻词可能有误。",
+    "whisper_track": "由音频转录生成(AI)",
+    "open_on": "在 {site} 上打开",
+    "err_unsupported": "这个链接指向的不是网站可以读取的单个视频(可能是频道、播放列表或没有视频的页面?)。请粘贴视频本身的链接。",
+    "err_login": "该网站只对登录用户展示此视频,因此无法在这里读取。",
+    "err_too_long": "该视频没有字幕,且时长过长,无法在这里转录(最长支持 4 小时)。",
+    "err_no_speech": "该视频中没有检测到语音内容(只有音乐或静音),因此没有文字记录。",
+    "err_busy": "目前有大量视频正在转录中。请几分钟后再试。",
+    "err_fetcher_down": "文字记录服务器目前无法访问。请几分钟后再试。",
+    "err_blocked": "视频网站目前拒绝了我们的请求。请几分钟后再试。",
+    "err_not_ready": "文字记录尚未准备好。请稍后再试。",
+    "err_timeout": "视频网站响应时间过长。请稍后再试。"
   },
   "about_title": "关于我们 – {{name}}",
   "about_description": "了解 Quickscri.pt——这款免费的 YouTube 文字稿与 AI 摘要工具——是谁制作的，它如何运作，以及使用成本。",
   "about_h1": "关于 {{name}}",
-  "about_body": "<p>{{name}} 读取 YouTube 视频的字幕，并将其转化为清晰的文字稿和简短的摘要。当你想了解一个视频讲的是什么内容却不想看完全部，或者需要引用、搜索或保存文字稿时，这个工具就能帮上忙。</p><h2>工作原理</h2><p>当你粘贴一个链接后，网站的服务器会向 YouTube 请求该视频的字幕（如果有作者手动添加的字幕就使用它，否则使用自动生成的字幕）。摘要则由运行在网站托管方 Cloudflare 上的 AI 模型生成（由 Google 提供的 Gemma 模型，运行在 Cloudflare Workers AI 上）。文字稿不会发送给任何其他公司。</p><p>摘要只基于视频中实际说的内容。每个要点都标注了对应的时间点，方便你一键核实。</p><h2>制作者</h2><p>{{name}} 由 {{publisher.name}} 在法国制作，是一个免费的个人业余项目，与 <a href=\"https://quicktou.ch\">Quicktou.ch</a>（一款 PDF 和文档编辑工具）一起运营。网站没有广告、无需注册、不进行追踪。其源代码是自由软件（AGPL 协议）。</p><p>有问题或建议？请写信至 <a href=\"mailto:{{publisher.email}}\">{{publisher.email}}</a>。</p><p>{{name}} 与 YouTube 或 Google 无关联。YouTube 是 Google LLC 的注册商标。</p>",
+  "about_body": "<p>{{name}} 会读取 YouTube 视频的字幕,并将其整理成清晰的文字记录和简短的摘要。它适用于你想知道视频内容却不想看完全程,或需要引用、搜索或保存一份副本的情况。</p><h2>工作原理</h2><p>当你粘贴链接后,网站会读取视频的字幕:如果有作者手动添加的字幕就使用它,否则使用自动生成的字幕。由于视频网站会拒绝大多数来自数据中心的请求,这项工作由发布者自己的文字记录服务器(运行在家庭网络连接上)使用开源工具 yt-dlp 完成。如果视频完全没有字幕,该服务器会下载其音频,并用开源语音识别模型 Whisper 进行转录,随后删除该音频。</p><p>摘要由运行在网站托管方 Cloudflare 上的 AI 模型生成(Google 的 Gemma 模型,运行在 Cloudflare Workers AI 上)。它只使用视频中说过的内容,每个要点末尾都标有相应的讨论时间,方便你一键核实。</p><h2>由谁制作</h2><p>{{name}} 由 {{publisher.name}} 在法国制作,是一个免费的副项目,与 <a href=\"https://quicktou.ch\">Quicktou.ch</a>(一个 PDF 和文档编辑工具)一起开发。网站没有广告、无需注册,也不进行任何追踪。其源代码是自由软件(AGPL 许可)。</p><p>有问题或想法?欢迎写信至 <a href=\"mailto:{{publisher.email}}\">{{publisher.email}}</a>。</p><p>{{name}} 与 YouTube 或 Google 没有任何关联。YouTube 是 Google LLC 的商标。</p>",
   "privacy_title": "隐私政策 – {{name}}",
   "privacy_description": "了解 Quickscri.pt 如何处理你的数据：无需注册，不使用 Cookie，不进行追踪。了解哪些信息会发送给 YouTube 和 Cloudflare，哪些只保留在你的浏览器中。",
   "privacy_h1": "隐私政策",
-  "privacy_body": "<p>更新时间：{{updated}}。简而言之：无需注册，不使用 Cookie，没有广告，也不进行追踪。网站只需要知道你想查看哪个视频，仅此而已。</p><h2>当你粘贴链接后会发生什么</h2><ul><li>网站的服务器（一个 Cloudflare Worker）会向 YouTube 请求该视频的详情和字幕。YouTube 看到的是来自 Cloudflare 的请求，而不是来自你本人：你的地址不会被传递出去。</li><li>当 YouTube 拒绝 Cloudflare 的服务器时，字幕改为通过公共 Invidious 服务器（由志愿者运营的开源 YouTube 前端）或由发布者运营的中继获取。它们只收到视频的 ID，来自 Cloudflare，绝不会收到您的地址。</li><li>摘要由 Cloudflare 运行的 AI 模型（Workers AI）仅根据文字稿生成。生成过程中不会附带任何关于你的信息，该文本也不会被用于训练模型。</li><li>为了让下一个请求同一视频的人能更快获取结果，文字稿和摘要可能会按视频（而非按访问者）缓存在 Cloudflare 中，最长保留 30 天。</li></ul><h2>Cloudflare 处理的信息</h2><p>与任何网站一样，托管方会接收你的 IP 地址和浏览器信息，以便提供页面内容。你的地址还会被用于（仅限一分钟）限制每位访问者的请求次数（防止滥用）。网站不保留任何日志或统计数据。Cloudflare 自身的隐私政策详见：<a href=\"https://www.cloudflare.com/privacypolicy/\">cloudflare.com/privacypolicy</a>。</p><h2>YouTube 图片与播放器</h2><p>视频缩略图是从 YouTube 的图片服务器（i.ytimg.com）加载的，因此该服务器会接收到你的地址。播放器只有在你点击播放按钮后才会从 youtube-nocookie.com（YouTube 的隐私增强模式）加载；此后将适用 Google 的隐私政策：<a href=\"https://policies.google.com/privacy\">policies.google.com/privacy</a>。</p><h2>保留在你浏览器中的信息</h2><p>你的浏览器会在本地存储中保存你选择的界面语言、摘要语言，以及你最近观看的 8 个视频及其摘要。这些信息不会发送给我们。你可以通过搜索框下方的“清除”按钮删除这些数据，或在浏览器中清除该网站的数据。</p><h2>Cookie</h2><p>{{name}} 不设置任何 Cookie。一旦你播放视频，YouTube 可能会设置其自身的 Cookie。</p><h2>你的权利</h2><p>本网站不保存任何关于你的个人数据，因此我们这边没有可供访问或删除的数据。如有任何问题，或希望行使 GDPR 赋予你的权利，请联系：<a href=\"mailto:{{publisher.email}}\">{{publisher.email}}</a>。你也可以联系法国数据保护主管部门（CNIL，cnil.fr）。</p><p><em>本页面为翻译版本；如与法语版本存在差异，以法语版本为准。</em></p>",
+  "privacy_body": "<p>更新于 {{updated}}。简而言之:无需注册,没有 Cookie,没有广告,也没有追踪。网站只需要知道你想看哪个视频,仅此而已。</p><h2>当你粘贴链接后会发生什么</h2><ul><li>网站的服务器(一个 Cloudflare Worker)会向视频网站请求视频的详细信息和字幕。视频网站看到的是来自我们服务器的请求,而不是来自你:你的地址不会被传递出去。</li><li>大多数视频网站会拒绝来自 Cloudflare 等数据中心的请求。因此,链接会从 Cloudflare(不附带你的地址)传递给发布者自己的文字记录服务器,该服务器运行在家庭网络连接上,会读取视频的字幕(使用开源工具 yt-dlp),或者在没有字幕时下载音频并用 AI 模型(Whisper)在本地转录。音频一经转录便会立即删除;文字记录会在那里保留 7 天,以便下一次请求时能立即返回结果。对于 YouTube,作为最后的手段,一个公开的 Invidious 服务器(由志愿者运营的开源 YouTube 前端)可能会收到该视频的 ID。</li><li>摘要由 Cloudflare 运行的 AI 模型(Workers AI)仅根据文字记录生成。过程中不会发送任何与你相关的信息,该文本也不会被用于训练模型。</li><li>为了让下一个请求同一视频的人能更快获得结果,文字记录和摘要可能会按视频(而非按访问者)缓存在 Cloudflare 上,最长保留 30 天。</li></ul><h2>Cloudflare 处理的数据</h2><p>与任何网站一样,托管服务商会接收你的 IP 地址和浏览器信息以展示页面。你的地址还会被用于(持续一分钟)限制每位访问者的请求次数(防止滥用)。网站不保留任何日志或统计数据。Cloudflare 自身的政策:<a href=\"https://www.cloudflare.com/privacypolicy/\">cloudflare.com/privacypolicy</a>。</p><h2>YouTube 图片与播放器</h2><p>视频的封面图片来自 YouTube 的图片服务器(i.ytimg.com),该服务器因此会看到你的地址。播放器只有在你点击播放时才会加载,来自 youtube-nocookie.com(YouTube 的隐私增强模式);从那时起,适用 Google 的隐私政策:<a href=\"https://policies.google.com/privacy\">policies.google.com/privacy</a>。</p><h2>保存在你浏览器中的内容</h2><p>你的浏览器会在本地存储中保存你选择的语言、摘要语言,以及你最近观看的 8 个视频及其摘要。这些信息不会发送给我们。你可以使用搜索框下方的“清除”按钮删除它们,或者在浏览器中清除该网站的数据。</p><h2>Cookie</h2><p>{{name}} 不设置任何 Cookie。一旦你播放视频,YouTube 可能会设置自己的 Cookie。</p><h2>你的权利</h2><p>网站不保存任何关于你的个人数据,因此我们这边没有任何内容可供访问或删除。如有任何疑问,或希望行使你在 GDPR 下的权利,请联系:<a href=\"mailto:{{publisher.email}}\">{{publisher.email}}</a>。你也可以联系法国数据保护机构(CNIL,cnil.fr)。</p><p><em>本页面为翻译版本;如有差异,以法语版本为准。</em></p>",
   "terms_title": "使用条款 – {{name}}",
   "terms_description": "Quickscri.pt——免费的 YouTube 文字稿与 AI 摘要工具——的使用条款。",
   "terms_h1": "使用条款",

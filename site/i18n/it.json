@@ -18,14 +18,14 @@
   "footer_free": "Software libero (AGPL)",
   "footer_not_affiliated": "Non affiliato a YouTube o Google.",
   "home_title": "Trascrizione YouTube e riassunto AI, gratis – {{name}}",
-  "home_description": "Incolla un link YouTube per leggere la trascrizione completa del video e un breve riassunto AI con timestamp cliccabili. Gratis, senza account, in 12 lingue. Copia o scarica in TXT o SRT.",
-  "h1": "Trascrizione YouTube e riassunto AI",
-  "lead": "Incolla un link: leggi tutto il video in pochi secondi, o solo i punti principali.",
-  "placeholder": "Incolla un link YouTube",
+  "home_description": "Incolla un link di YouTube, Vimeo, TikTok, TED o di un altro video per leggere la trascrizione completa e un breve riassunto AI con timestamp cliccabili. I video senza sottotitoli vengono trascritti dall'audio. Gratuito, senza account, 12 lingue.",
+  "h1": "Trascrizione video e riassunto AI",
+  "lead": "Incolla un link da YouTube, Vimeo, TikTok, TED e altri: leggi tutto il video in pochi secondi, oppure solo i punti chiave.",
+  "placeholder": "Incolla il link di un video",
   "go": "Ottieni la trascrizione",
   "hint": "Suggerimento: in qualsiasi link YouTube, sostituisci <code>youtube.com</code> con <code>{{domain}}</code>.",
   "how_1_t": "Incolla un link",
-  "how_1": "Un video, uno Short o una diretta registrata: qualsiasi video YouTube pubblico con sottotitoli, scritti o automatici.",
+  "how_1": "Un video o Short di YouTube, oppure un video da Vimeo, TikTok, Dailymotion, TED, X, Twitch e altri. Nessun sottotitolo? L'audio viene trascritto.",
   "how_2_t": "Leggi il riassunto",
   "how_2": "Un'AI riassume il video nella tua lingua. Ogni punto ha un timestamp: cliccalo per riprodurre quel momento.",
   "how_3_t": "Conserva la trascrizione",
@@ -33,28 +33,28 @@
   "faq_title": "Domande",
   "faq": [
     [
-      "È gratis?",
-      "Sì. Non c'è account, nessun abbonamento e nessun limite per un uso normale. Il sito non mostra pubblicità e non ti traccia."
+      "È gratuito?",
+      "Sì. Non serve un account, non c'è un abbonamento e non ci sono limiti per un uso normale. Il sito non mostra pubblicità e non ti traccia."
     ],
     [
       "Quali video funzionano?",
-      "Qualsiasi video YouTube pubblico che abbia sottotitoli: scritti dall'autore o automatici. La maggior parte dei video con parlato ha sottotitoli automatici. I video privati, riservati agli iscritti o con limite di età non possono essere letti, né una diretta prima che finisca."
+      "I video pubblici da YouTube, Vimeo, TikTok, Dailymotion, TED, X, Facebook, Instagram, Twitch, Loom, Rumble, SoundCloud, Reddit e qualche altro. Quando un video ha sottotitoli (scritti dall'autore o automatici) vengono usati quelli; quando non ne ha, il suo audio viene trascritto da un'AI. I video privati, riservati agli iscritti o con limiti di età non possono essere letti, né una diretta prima che finisca; alcuni siti mostrano i loro video solo agli utenti connessi."
     ],
     [
-      "In quale lingua è il riassunto?",
-      "Nella lingua del sito per impostazione predefinita, indipendentemente dalla lingua del video. Puoi scegliere tra 12 lingue sopra il riassunto. La trascrizione resta nella lingua dei sottotitoli; quando un video ne ha diverse, scegline una nella scheda Trascrizione."
+      "In che lingua è il riassunto?",
+      "Per impostazione predefinita nella lingua del sito, indipendentemente dalla lingua del video. Puoi scegliere una delle 12 lingue disponibili sopra il riassunto. La trascrizione resta nella lingua dei sottotitoli; quando un video ne ha più di una, puoi scegliere nella scheda Trascrizione."
     ],
     [
       "Posso fidarmi del riassunto?",
-      "È scritto da un'AI a partire dalla trascrizione ed è generalmente accurato, ma può perdere una sfumatura o sbagliare un dettaglio, soprattutto con i sottotitoli automatici. Ogni punto rimanda al momento del video da cui proviene, così puoi verificarlo con un clic."
+      "È scritto da un'AI a partire dalla trascrizione ed è generalmente accurato, ma può perdere una sfumatura o sbagliare un dettaglio, soprattutto con i sottotitoli automatici. Ogni punto è collegato al momento del video da cui proviene, così puoi verificarlo con un clic."
     ],
     [
       "Posso scaricare la trascrizione?",
-      "Sì: copiala, oppure scaricala come file TXT (con o senza timestamp) o come sottotitoli SRT che i lettori video e gli editor aprono senza problemi."
+      "Sì: puoi copiarla, oppure scaricarla come file TXT (con o senza timestamp) o come sottotitoli SRT, apribili dai lettori video e dai programmi di editing."
     ],
     [
       "Conservate i video che guardo?",
-      "Nessun account, nessuno storico da parte nostra. L'elenco dei tuoi video recenti è conservato solo nel tuo browser e puoi eliminarlo in qualsiasi momento. Vedi la pagina privacy per i dettagli."
+      "Nessun account, nessuno storico da parte nostra. L'elenco dei tuoi video recenti viene conservato solo nel tuo browser e puoi eliminarlo in qualsiasi momento. Per i dettagli, consulta la pagina sulla privacy."
     ]
   ],
   "ui": {
@@ -79,13 +79,13 @@
     "retry": "Riprova",
     "ai_note": "Scritto da un'AI a partire dalla trascrizione: può contenere errori. Clicca un timestamp per verificare.",
     "cut_note": "Questo video è molto lungo: il riassunto arriva fino a {t}.",
-    "err_invalid": "Questo non è un link a un video YouTube. Incolla l'indirizzo di un video, ad esempio https://www.youtube.com/watch?v=…",
+    "err_invalid": "Questo link non è uno di quelli che il sito può leggere. Incolla l'indirizzo di un video su YouTube, Vimeo, TikTok, Dailymotion, TED, X, Twitch o un altro sito supportato.",
     "err_unavailable": "Questo video non esiste o è stato rimosso.",
     "err_private": "Questo video è privato o riservato agli iscritti, quindi i suoi sottotitoli non possono essere letti.",
     "err_age": "Questo video ha un limite di età: YouTube lo mostra solo agli utenti che hanno effettuato l'accesso, quindi i suoi sottotitoli non possono essere letti.",
-    "err_no_captions": "Questo video non ha sottotitoli (né scritti né automatici), quindi non c'è alcuna trascrizione da mostrare.",
+    "err_no_captions": "Questo video non ha sottotitoli e non è stato possibile leggere il suo audio, quindi non c'è alcuna trascrizione da mostrare.",
     "err_live": "Questa è una diretta in corso. La sua trascrizione sarà leggibile una volta terminata.",
-    "err_youtube": "YouTube non ha risposto come previsto. Riprova tra poco.",
+    "err_youtube": "Il sito del video non ha risposto come previsto. Riprova fra poco.",
     "err_youtube_busy": "YouTube sta limitando le richieste in questo momento. Riprova tra un minuto.",
     "err_too_large": "Questa trascrizione è troppo grande per essere letta qui.",
     "err_rate": "Troppe richieste in poco tempo. Aspetta un minuto e riprova.",
@@ -93,16 +93,33 @@
     "err_ai_quota": "I riassunti sono sospesi fino a domani (limite giornaliero raggiunto). La trascrizione resta disponibile.",
     "err_network": "La connessione è stata persa. Controlla la rete e riprova.",
     "err_interrupted": "Il riassunto si è interrotto prima della fine.",
-    "err_origin": "Questa richiesta è stata respinta."
+    "err_origin": "Questa richiesta è stata respinta.",
+    "stage_info": "Apertura del video…",
+    "stage_waiting": "Nessun sottotitolo su questo video: il suo audio verrà trascritto. In attesa del trascrittore…",
+    "stage_audio": "Nessun sottotitolo su questo video: download dell'audio in corso… {p}%",
+    "stage_transcribing": "Trascrizione dell'audio in corso… {p}%",
+    "stage_eta": "Circa {t} rimanenti",
+    "transcribed_note": "Questo video non ha sottotitoli: questa trascrizione è stata realizzata a partire dal suo audio da un'AI (Whisper). Nomi e parole rare potrebbero essere errati.",
+    "whisper_track": "Trascritto dall'audio (AI)",
+    "open_on": "Apri su {site}",
+    "err_unsupported": "Questo link non porta a un singolo video che il sito possa leggere (un canale, una playlist o una pagina senza video?). Incolla il link del video stesso.",
+    "err_login": "Questo sito mostra il video solo agli utenti connessi, quindi non può essere letto qui.",
+    "err_too_long": "Questo video non ha sottotitoli ed è troppo lungo per essere trascritto qui (al massimo 4 ore).",
+    "err_no_speech": "Non è stato rilevato alcun parlato in questo video (solo musica o silenzio), quindi non c'è alcuna trascrizione.",
+    "err_busy": "In questo momento sono in corso molte trascrizioni. Riprova entro qualche minuto.",
+    "err_fetcher_down": "Il server di trascrizione non è raggiungibile al momento. Riprova entro qualche minuto.",
+    "err_blocked": "Il sito del video sta rifiutando le nostre richieste al momento. Riprova entro qualche minuto.",
+    "err_not_ready": "La trascrizione non è ancora pronta. Riprova fra poco.",
+    "err_timeout": "Il sito del video ha impiegato troppo tempo a rispondere. Riprova fra poco."
   },
   "about_title": "Chi siamo – {{name}}",
   "about_description": "Chi realizza Quickscri.pt, lo strumento gratuito per trascrizioni YouTube e riassunti AI, come funziona e quanto costa.",
   "about_h1": "Chi siamo – {{name}}",
-  "about_body": "<p>{{name}} legge i sottotitoli di un video YouTube e li trasforma in una trascrizione chiara e in un breve riassunto. È pensato per quando vuoi sapere cosa dice un video senza guardarlo tutto, o quando hai bisogno di citarlo, cercarlo o conservarne una copia.</p><h2>Come funziona</h2><p>Quando incolli un link, il server del sito chiede a YouTube i sottotitoli del video (quelli scritti dall'autore quando esistono, altrimenti quelli automatici). Il riassunto viene poi scritto da un modello AI eseguito su Cloudflare, l'host del sito (Gemma, di Google, su Cloudflare Workers AI). Nessun'altra azienda riceve la trascrizione.</p><p>Il riassunto usa solo quanto detto nel video. Ogni punto termina con l'orario in cui viene trattato, così puoi verificarlo con un clic.</p><h2>Chi lo realizza</h2><p>{{name}} è realizzato da {{publisher.name}}, in Francia, come progetto personale gratuito, insieme a <a href=\"https://quicktou.ch\">Quicktou.ch</a> (un editor di PDF e documenti). Il sito non ha pubblicità, account né tracciamento. Il suo codice sorgente è software libero (AGPL).</p><p>Una domanda o un'idea? Scrivi a <a href=\"mailto:{{publisher.email}}\">{{publisher.email}}</a>.</p><p>{{name}} non è affiliato a YouTube o Google. YouTube è un marchio di Google LLC.</p>",
+  "about_body": "<p>{{name}} legge i sottotitoli di un video YouTube e li trasforma in una trascrizione chiara e un breve riassunto. È pensato per il momento in cui vuoi sapere cosa dice un video senza guardarlo tutto, o hai bisogno di citarlo, cercarlo o conservarne una copia.</p><h2>Come funziona</h2><p>Quando incolli un link, il sito legge i sottotitoli del video: quelli scritti dall'autore, se presenti, altrimenti quelli automatici. I siti di video rifiutano la maggior parte delle richieste provenienti dai data center, quindi questa operazione viene svolta dal server di trascrizione personale del gestore, su una connessione domestica, con lo strumento open source yt-dlp. Quando un video non ha affatto sottotitoli, quel server scarica l'audio e lo trascrive con Whisper, un modello open source di riconoscimento vocale, per poi eliminare l'audio.</p><p>Il riassunto viene scritto da un modello di AI eseguito su Cloudflare, il provider del sito (Gemma, di Google, su Cloudflare Workers AI). Utilizza solo quanto detto nel video, e ogni punto termina con l'orario in cui viene trattato, così puoi verificarlo con un clic.</p><h2>Chi lo realizza</h2><p>{{name}} è realizzato da {{publisher.name}}, in Francia, come progetto personale gratuito, insieme a <a href=\"https://quicktou.ch\">Quicktou.ch</a> (un editor di PDF e documenti). Il sito non ha pubblicità, account né tracciamento. Il suo codice sorgente è software libero (AGPL).</p><p>Una domanda o un'idea? Scrivi a <a href=\"mailto:{{publisher.email}}\">{{publisher.email}}</a>.</p><p>{{name}} non è affiliato con YouTube o Google. YouTube è un marchio di Google LLC.</p>",
   "privacy_title": "Privacy – {{name}}",
   "privacy_description": "Cosa fa Quickscri.pt con i tuoi dati: nessun account, nessun cookie, nessun tracciamento. Cosa viene inviato a YouTube e a Cloudflare, e cosa resta nel tuo browser.",
   "privacy_h1": "Privacy",
-  "privacy_body": "<p>Aggiornato il {{updated}}. In breve: nessun account, nessun cookie, nessuna pubblicità e nessun tracciamento. Il sito deve solo sapere quale video vuoi, e nulla di più.</p><h2>Cosa succede quando incolli un link</h2><ul><li>Il server del sito (un Cloudflare Worker) chiede a YouTube i dettagli e i sottotitoli del video. YouTube vede una richiesta proveniente da Cloudflare, non da te: il tuo indirizzo non viene trasmesso.</li><li>Quando YouTube rifiuta i server di Cloudflare, i sottotitoli vengono recuperati tramite un server Invidious pubblico (un'interfaccia libera di YouTube gestita da volontari) o tramite un relay gestito dall'editore. Ricevono solo l'identificativo del video, da Cloudflare, mai il tuo indirizzo.</li><li>Il riassunto è scritto da un modello AI eseguito da Cloudflare (Workers AI) a partire solo dalla trascrizione. Nessuna informazione su di te viene inviata insieme a essa, e il testo non viene usato per addestrare modelli.</li><li>Affinché la prossima persona che richiede lo stesso video lo ottenga più velocemente, la trascrizione e il riassunto possono essere conservati nella cache di Cloudflare, per video e non per visitatore, per un massimo di 30 giorni.</li></ul><h2>Cosa elabora Cloudflare</h2><p>Come qualsiasi sito web, l'host riceve il tuo indirizzo IP e i dettagli del browser per fornire le pagine. Il tuo indirizzo viene anche usato, per un minuto, per limitare il numero di richieste per visitatore (protezione contro gli abusi). Il sito non conserva né log né statistiche. La politica di Cloudflare: <a href=\"https://www.cloudflare.com/privacypolicy/\">cloudflare.com/privacypolicy</a>.</p><h2>Immagini e player di YouTube</h2><p>L'immagine del video viene caricata dal server immagini di YouTube (i.ytimg.com), che quindi vede il tuo indirizzo. Il player viene caricato solo quando premi Riproduci, da youtube-nocookie.com (la modalità con maggiore tutela della privacy di YouTube); da quel momento si applica la politica sulla privacy di Google: <a href=\"https://policies.google.com/privacy\">policies.google.com/privacy</a>.</p><h2>Cosa resta nel tuo browser</h2><p>Il tuo browser conserva, nella sua memoria locale, la lingua che hai scelto, la lingua del riassunto e i tuoi ultimi 8 video con i relativi riassunti. Questo non ci viene mai inviato. Puoi rimuoverlo con il pulsante Elimina sotto la casella di ricerca, oppure eliminando i dati del sito nel tuo browser.</p><h2>Cookie</h2><p>{{name}} non imposta alcun cookie. YouTube può impostarne di propri una volta che riproduci un video.</p><h2>I tuoi diritti</h2><p>Il sito non conserva dati personali su di te, quindi non c'è nulla da consultare o eliminare da parte nostra. Per qualsiasi domanda, o per esercitare i tuoi diritti ai sensi del GDPR: <a href=\"mailto:{{publisher.email}}\">{{publisher.email}}</a>. Puoi anche contattare l'autorità francese per la protezione dei dati (CNIL, cnil.fr).</p><p><em>Questa pagina è una traduzione; in caso di differenza, prevale la versione francese.</em></p>",
+  "privacy_body": "<p>Aggiornato il {{updated}}. In breve: nessun account, nessun cookie, nessuna pubblicità e nessun tracciamento. Il sito ha bisogno di sapere solo quale video desideri, nient'altro.</p><h2>Cosa succede quando incolli un link</h2><ul><li>Il server del sito (un Cloudflare Worker) chiede al sito del video i dettagli e i sottotitoli del video. Il sito del video vede una richiesta provenire dai nostri server, non da te: il tuo indirizzo non viene trasmesso.</li><li>La maggior parte dei siti di video rifiuta le richieste provenienti da data center come quelli di Cloudflare. Il link viene quindi trasmesso, da Cloudflare e senza il tuo indirizzo, al server di trascrizione personale del gestore del sito, su una connessione internet domestica, che legge i sottotitoli del video (con lo strumento open source yt-dlp) oppure, quando non ce ne sono, scarica l'audio e lo trascrive lì con un modello di AI (Whisper). L'audio viene eliminato non appena trascritto; la trascrizione viene conservata lì per 7 giorni, così la richiesta successiva è immediata. Come ultima risorsa per YouTube, un server pubblico Invidious (un'interfaccia open source per YouTube gestita da volontari) può ricevere l'ID del video.</li><li>Il riassunto viene scritto da un modello di AI eseguito da Cloudflare (Workers AI) a partire solo dalla trascrizione. Nessuna informazione su di te viene inviata insieme ad essa, e il testo non viene usato per addestrare modelli.</li><li>In modo che la prossima persona che richiede lo stesso video lo ottenga più velocemente, la trascrizione e il riassunto possono essere conservati nella cache di Cloudflare, per video e non per visitatore, per un massimo di 30 giorni.</li></ul><h2>Cosa elabora Cloudflare</h2><p>Come per qualsiasi sito web, il provider riceve il tuo indirizzo IP e i dettagli del browser per fornire le pagine. Il tuo indirizzo viene anche usato, per un minuto, per limitare il numero di richieste per visitatore (protezione contro gli abusi). Il sito non conserva né log né statistiche. L'informativa di Cloudflare: <a href=\"https://www.cloudflare.com/privacypolicy/\">cloudflare.com/privacypolicy</a>.</p><h2>Immagini e player di YouTube</h2><p>L'immagine del video viene caricata dal server immagini di YouTube (i.ytimg.com), che quindi vede il tuo indirizzo. Il player viene caricato solo quando premi Play, da youtube-nocookie.com (la modalità di YouTube a tutela della privacy); da quel momento si applica l'informativa sulla privacy di Google: <a href=\"https://policies.google.com/privacy\">policies.google.com/privacy</a>.</p><h2>Cosa resta nel tuo browser</h2><p>Il tuo browser conserva, nella sua memoria locale, la lingua che hai scelto, la lingua del riassunto e i tuoi ultimi 8 video con i rispettivi riassunti. Questo non viene mai inviato a noi. Puoi eliminarli con il pulsante Elimina sotto la casella di ricerca, oppure svuotando i dati del sito nel tuo browser.</p><h2>Cookie</h2><p>{{name}} non utilizza cookie. YouTube potrebbe impostare i propri una volta che avvii un video.</p><h2>I tuoi diritti</h2><p>Il sito non conserva alcun dato personale su di te, quindi non c'è nulla da consultare o eliminare da parte nostra. Per qualsiasi domanda, o per esercitare i tuoi diritti ai sensi del GDPR: <a href=\"mailto:{{publisher.email}}\">{{publisher.email}}</a>. Puoi anche contattare l'autorità francese per la protezione dei dati (CNIL, cnil.fr).</p><p><em>Questa pagina è una traduzione; in caso di differenze, prevale la versione francese.</em></p>",
   "terms_title": "Termini di utilizzo – {{name}}",
   "terms_description": "I termini di utilizzo di Quickscri.pt, lo strumento gratuito per trascrizioni YouTube e riassunti AI.",
   "terms_h1": "Termini di utilizzo",

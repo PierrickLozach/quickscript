@@ -134,6 +134,19 @@ body.has-result .recent { display: none; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton span, .skeleton-line { animation: none; } .hero { transition: none; } }
 .problem { padding: 18px; border-radius: 10px; background: var(--bg2); }
+.stage { padding: 18px; border-radius: 10px; background: var(--bg2); }
+.stage p { margin: 0 0 10px; }
+.stage p:last-child { margin: 8px 0 0; font-size: 14px; }
+.bar-track { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
+.bar-track span { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width .6s ease; }
+@media (prefers-reduced-motion: reduce) { .bar-track span { transition: none; } }
+#tr .note { display: block; color: var(--muted); font-size: 13px; padding: 0 0 8px; }
+.facade.other { display: grid; place-items: center; background: linear-gradient(135deg, #1d2129, #2b3240); text-decoration: none; }
+.facade.other img { position: absolute; inset: 0; }
+.facade.other .site-mark { color: #fff; font-size: 28px; font-weight: 700; letter-spacing: -.01em; }
+.facade.other .open-mark { position: absolute; inset-inline-end: 12px; bottom: 12px; background: rgba(0,0,0,.72); color: #fff; font-size: 14px; padding: 6px 10px; border-radius: 8px; }
+.facade.other:hover .open-mark, .facade.other:focus-visible .open-mark { background: var(--accent); }
+.recent .mark { width: 64px; height: 36px; flex: none; border-radius: 4px; background: var(--bg2); color: var(--muted); font-size: 11px; display: grid; place-items: center; overflow: hidden; }
 .problem p { margin: 0 0 10px; }
 .problem p:last-child { margin: 0; }
 

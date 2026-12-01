@@ -8,6 +8,7 @@ cd "$(dirname "$0")/.."
 echo "== translations"; python3 tools/check_i18n.py | tail -1
 echo "== build"; python3 tools/build_site.py | tail -1
 echo "== unit"; node tests/unit.test.mjs | tail -1
+echo "== fetcher (attacks, then one real video)"; node tests/fetcher.test.mjs | tail -1
 pkill -f "wrangler dev --port 8788" 2>/dev/null || true
 (cd site && ./node_modules/.bin/wrangler dev --port 8788 --ip 127.0.0.1 > /tmp/qs-wrangler.log 2>&1 &)
 for i in $(seq 1 60); do sleep 1; curl -s -o /dev/null http://127.0.0.1:8788/ && break; done

@@ -1,18 +1,20 @@
 /* Quickscri.pt - the site's Worker. Every page and file is static and served by Cloudflare without
  * running this code, except:
- *   GET  /api/transcript?v=<id>[&track=<key>][&hl=<lang>]   the video's details and transcript (JSON)
- *   POST /api/summary {v, track, out}                       the AI summary, streamed as plain text
+ *   GET  /api/transcript?v=<YouTube id> or ?url=<link>[&track=<key>][&hl=<lang>]
+ *        the video's details and transcript (JSON); 202 { pending, stage, progress } while the
+ *        fetcher works on it (audio transcription can take a minute): the page asks again
+ *   POST /api/summary {v or url, track, out}                the AI summary, streamed as plain text
  *   /watch?v=<id>, /shorts/<id>, /live/<id>, /embed/<id>   redirect to the home page, so replacing
  *                                                          "youtube.com" by the site's address works
  * Nothing about visitors is stored or logged. Transcripts and summaries are cached by video (not by
  * visitor) when the site runs on its own domain. */
 import { parseId, YTError, ID } from "./youtube.js";
-import { transcript } from "./sources.js";
+import { transcript, TRACK } from "./sources.js";
+import { platformOf } from "./platforms.js";
 import { summarise, LANG_NAMES, MODEL, PROMPT_VERSION } from "./summary.js";
 
 const SITES = ["https://quickscri.pt", "https://www.quickscri.pt", "https://quickscript.pierrick35.workers.dev"];
 const LOCAL = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/;
-const TRACK = /^a?\.[A-Za-z0-9-]{1,20}$/;
 const LANGS = Object.keys(LANG_NAMES);
 const HEADERS = { "x-content-type-options": "nosniff", "x-frame-options": "DENY", "content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
                   "cross-origin-resource-policy": "same-origin", "referrer-policy": "no-referrer" };
@@ -37,11 +39,23 @@ async function tooFast(binding, key) {
 const cache = () => (typeof caches !== "undefined" && caches.default) || null;
 const cacheKey = (kind, ...parts) => new Request(`https://cache.quickscri.pt/${kind}/${parts.map(encodeURIComponent).join("/")}`);
 
-async function cachedTranscript(env, id, track, hl, ctx) {
-  const c = cache(), key = cacheKey("t2", id, track || "-", hl);
+/** The video a request names: a YouTube id (v) or a link of a listed platform (url). */
+function videoOf(v, link, track, hl) {
+  if (track && !TRACK.test(track)) return null;
+  hl = LANGS.includes(hl) ? hl : "en";
+  if (v) return ID.test(v) ? { platform: "youtube", id: v, url: "https://www.youtube.com/watch?v=" + v, track, hl } : null;
+  const ytid = parseId(link || "");
+  if (ytid) return { platform: "youtube", id: ytid, url: "https://www.youtube.com/watch?v=" + ytid, track, hl };
+  const p = platformOf(link || "");
+  return p && p.key !== "youtube" ? { platform: p.key, id: "", url: p.url, track, hl } : null;
+}
+const videoKey = (video) => video.platform === "youtube" ? "yt:" + video.id : video.url;
+
+async function cachedTranscript(env, video, ctx) {
+  const c = cache(), key = cacheKey("t3", videoKey(video), video.track || "-");
   if (c) { const hit = await c.match(key).catch(() => null); if (hit) return hit.json(); }
-  const t = await transcript(env, id, track, hl);
-  if (c) ctx.waitUntil(c.put(key, new Response(JSON.stringify(t), { headers: { "content-type": "application/json", "cache-control": "public, max-age=21600" } })).catch(() => {}));
+  const t = await transcript(env, video);
+  if (c && !t.pending) ctx.waitUntil(c.put(key, new Response(JSON.stringify(t), { headers: { "content-type": "application/json", "cache-control": "public, max-age=21600" } })).catch(() => {}));
   return t;
 }
 
@@ -54,13 +68,13 @@ async function apiTranscript(req, url, env, ctx) {
   if (req.method !== "GET") return fail("method", 405);
   if (!fromSite(req)) return fail("origin", 403);
   if (await tooFast(env.RL_TRANSCRIPT, req.headers.get("cf-connecting-ip") || "?")) return fail("rate", 429);
-  const id = url.searchParams.get("v") || "";
-  const track = url.searchParams.get("track") || "";
-  const hl = url.searchParams.get("hl") || "en";
-  if (!ID.test(id)) return fail("invalid", 400);
-  if (track && !TRACK.test(track)) return fail("invalid", 400);
+  const v = url.searchParams.get("v") || "", link = url.searchParams.get("url") || "";
+  if ((!v && !link) || link.length > 600) return fail("invalid", 400);
+  const video = videoOf(v, link, url.searchParams.get("track") || "", url.searchParams.get("hl") || "en");
+  if (!video) return fail(link && !v ? "unsupported" : "invalid", 400);
   try {
-    const t = await cachedTranscript(env, id, track, LANGS.includes(hl) ? hl : "en", ctx);
+    const t = await cachedTranscript(env, video, ctx);
+    if (t.pending) return json(t, 202);
     return json(t, 200, { "cache-control": "private, max-age=600" });
   } catch (e) { return ytFail(e); }
 }
@@ -78,11 +92,12 @@ async function apiSummary(req, env, ctx) {
   if (!fromSite(req)) return fail("origin", 403);
   const ip = req.headers.get("cf-connecting-ip") || "?";
   if (await tooFast(env.RL_SUMMARY, ip)) return fail("rate", 429);
-  const b = await readSmallJson(req, 1024);
+  const b = await readSmallJson(req, 2048);
   if (!b) return fail("invalid", 400);
-  const id = String(b.v || ""), track = String(b.track || ""), out = String(b.out || "");
-  if (!ID.test(id) || (track && !TRACK.test(track)) || !LANGS.includes(out)) return fail("invalid", 400);
-  const c = cache(), key = cacheKey("s", MODEL, PROMPT_VERSION, id, track || "-", out);
+  const out = String(b.out || "");
+  const video = videoOf(String(b.v || ""), String(b.url || "").slice(0, 600), String(b.track || ""), "en");
+  if (!video || !LANGS.includes(out)) return fail("invalid", 400);
+  const c = cache(), key = cacheKey("s", MODEL, PROMPT_VERSION, videoKey(video), video.track || "-", out);
   if (c) {
     const hit = await c.match(key).catch(() => null);
     if (hit) return new Response(hit.body, { headers: { ...HEADERS, "content-type": "text/plain; charset=utf-8", "cache-control": "no-store",
@@ -91,7 +106,8 @@ async function apiSummary(req, env, ctx) {
   // a site-wide ceiling as well as the one per visitor: a crowd of addresses cannot run up the AI bill
   if (await tooFast(env.RL_SUMMARY_ALL, "all")) return fail("ai_busy", 503);
   let v;
-  try { v = await cachedTranscript(env, id, track, "en", ctx); } catch (e) { return ytFail(e); }
+  try { v = await cachedTranscript(env, video, ctx); } catch (e) { return ytFail(e); }
+  if (v.pending) return fail("not_ready", 409);
   if (!env.AI) return fail("ai_busy", 503);
   let s;
   try { s = await summarise(env, v, out); }
