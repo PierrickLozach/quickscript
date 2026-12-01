@@ -1,0 +1,14 @@
+{
+  "name": "quickscript-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "python3 ../tools/build_site.py",
+    "dev": "npm run build && wrangler dev --port 8788 --ip 127.0.0.1",
+    "deploy": "npm run build && wrangler deploy",
+    "test": "sh ../tests/run-all.sh"
+  },
+  "dependencies": {
+    "wrangler": "^4.163.0"
+  }
+}

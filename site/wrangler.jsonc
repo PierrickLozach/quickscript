@@ -1,0 +1,29 @@
+{
+  // Quickscri.pt - Cloudflare Workers. The pages are static files (served free, without running any
+  // code); src/worker.js answers /api/* (transcripts and AI summaries) and the youtube.com-style
+  // shortcuts (/watch?v=..., /shorts/...). No database, no accounts, no cookies.
+  // Deploy: npm run deploy (see DEPLOY.md).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "quickscript",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  "preview_urls": false,
+  "workers_dev": true,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/watch", "/shorts/*", "/live/*", "/embed/*", "/v/*"],
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  },
+  // Workers AI (the summaries): Cloudflare's own models, nothing sent to another company
+  "ai": { "binding": "AI" },
+  // per visitor (IP): 30 transcripts and 6 summaries a minute; and at most 120 new summaries a minute
+  // for the whole site (OWASP A06, LLM10)
+  "ratelimits": [
+    { "name": "RL_TRANSCRIPT", "namespace_id": "4101", "simple": { "limit": 30, "period": 60 } },
+    { "name": "RL_SUMMARY", "namespace_id": "4102", "simple": { "limit": 6, "period": 60 } },
+    { "name": "RL_SUMMARY_ALL", "namespace_id": "4103", "simple": { "limit": 120, "period": 60 } }
+  ],
+  "observability": { "enabled": false }
+}

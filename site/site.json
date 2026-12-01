@@ -1,0 +1,10 @@
+{
+  "name": "Quickscri.pt",
+  "description": "Free YouTube transcript and AI summary: paste a link, read the whole transcript and a short summary with clickable timestamps. No account.",
+  "url": "https://quickscript.pierrick35.workers.dev",
+  "publisher": { "name": "Pierrick Lozach", "email": "contact@quicktou.ch" },
+  "host": "Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, USA – +1 (650) 319-8930 – www.cloudflare.com",
+  "source": "",
+  "languages": ["en", "fr", "es", "pt", "de", "nl", "it", "pl", "ar", "he", "zh", "ja"],
+  "default_language": "en"
+}
