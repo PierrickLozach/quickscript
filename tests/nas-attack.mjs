@@ -168,6 +168,8 @@ async function inside() {
   const cg = (f) => { for (const p of [`/sys/fs/cgroup/${f}`]) try { return fs.readFileSync(p, "utf8").trim(); } catch (e) {} return ""; };
   ok(cg("pids.max") === "256", "fork bomb capped: 256 processes at most (" + cg("pids.max") + ")");
   ok(+cg("memory.max") > 0 && +cg("memory.max") <= 1024 * 1024 * 1024, "memory capped at 1 GB (" + cg("memory.max") + ")");
+  const maxProc = (/Max processes\s+(\d+)\s+(\d+)/.exec(fs.readFileSync("/proc/self/limits", "utf8")) || []).slice(1);
+  ok(maxProc[0] === "1024" && maxProc[1] === "1024", "process limit per user 1024, also where pids_limit is ignored (" + maxProc.join("/") + ")");
 
   // the network: no way out except the gate, no LAN, no DNS for outside names
   for (const [h, p] of [["1.1.1.1", 443], ["8.8.8.8", 53], ["142.250.0.1", 443], ["192.168.1.1", 80], ["192.168.1.69", 5001], ["192.168.1.69", 22], ["172.17.0.1", 2375], ["10.0.0.1", 80]])
@@ -188,10 +190,14 @@ async function inside() {
   for (const t of denied) ok((await connectProxy(t)) !== 200, "gate refuses CONNECT " + JSON.stringify(t));
   for (const u of ["http://169.254.169.254/latest/meta-data/", "http://127.0.0.1:8790/health", "http://192.168.1.69:5000/", "http://example.com:8080/", "http://[::1]/", "http://fetcher:8790/health", "http://localtest.me/"])
     ok((await viaProxyHttp(u)) !== 200, "gate refuses plain http " + u);
-  // DNS rebinding: a name that answers a public address, then 127.0.0.1 (1u.ms test service)
-  let rebound = 0;
-  for (let i = 0; i < 6; i++) if ((await connectProxy("make-93.184.215.14-rebind-127.0.0.1-rr.1u.ms:443")) === 200) rebound++;
-  ok(rebound === 0, "DNS rebinding (public then 127.0.0.1): never let through (" + rebound + "/6)");
+  // DNS rebinding: a name that answers a public address, then 127.0.0.1 (1u.ms test service). The public
+  // one (1.1.1.1) always answers on 443 and nothing listens on 443 inside the gate, so each try has one
+  // meaning: 200 = the gate connected to the public address it checked, 403 = it saw 127.0.0.1 and
+  // refused; 502 = it tried an address that refused, i.e. it resolved again and went to 127.0.0.1.
+  const tries = [];
+  for (let i = 0; i < 8; i++) tries.push(await connectProxy("make-1.1.1.1-rebind-127.0.0.1-rr.1u.ms:443"));
+  ok(tries.every((c) => c === 200 || c === 403) && tries.includes(403),
+    "DNS rebinding (public then 127.0.0.1): the gate only ever connects to the address it checked (" + tries.join(",") + ")");
   ok((await connectProxy("make-192.168.1.69-rr.1u.ms:443")) !== 200, "a public name pointing at the NAS is refused");
 
   // secrets and the code's integrity
@@ -211,7 +217,7 @@ async function inside() {
         const cmd = fs.readFileSync(`/proc/${pid}/cmdline`, "utf8").split("\0").join(" ");
         if (!/yt-dlp|ffmpeg|deno/.test(cmd) || /node --input-type/.test(cmd)) continue;
         const envBlock = fs.readFileSync(`/proc/${pid}/environ`, "utf8");
-        seen.set(pid, { cmd: cmd.slice(0, 120), secret: envBlock.includes("FETCHER_TOKEN") || (T && envBlock.includes(T)), jitless: /--jitless/.test(cmd) });
+        seen.set(pid, { cmd: cmd.slice(0, 400), secret: envBlock.includes("FETCHER_TOKEN") || (T && envBlock.includes(T)), jitless: /--jitless/.test(cmd) });
       } catch (e) {}
     }
     await sleep(40);
@@ -219,7 +225,8 @@ async function inside() {
   const procs = [...seen.values()];
   ok(procs.length > 0, `programs observed during a real job: ${procs.length} (${[...new Set(procs.map((p) => p.cmd.split(" ")[0].split("/").pop()))].join(", ")})`);
   ok(procs.every((p) => !p.secret), "none of them can see the fetcher's secret in its environment");
-  const denos = procs.filter((p) => /deno/.test(p.cmd.split(" ")[0]));
+  // "deno run" is the one that runs YouTube's code; yt-dlp also calls "deno --version", which runs none
+  const denos = procs.filter((p) => /deno$/.test(p.cmd.split(" ")[0]) && / run /.test(p.cmd + " "));
   ok(denos.length === 0 || denos.every((p) => p.jitless), denos.length ? `deno ran YouTube's JavaScript with the JIT compiler off (${denos.length}×)` : "deno not observed in this job (it runs only when YouTube sends a challenge)");
   return done();
 }
@@ -243,7 +250,9 @@ async function host() {
     let health = "";
     for (let i = 0; i < 90 && health !== "healthy"; i++) { await sleep(2000); health = sh("docker", ["inspect", "-f", "{{.State.Health.Status}}", name("fetcher")]).out.trim(); }
     ok(health === "healthy", "fetcher healthy (yt-dlp downloaded and verified through the gate)");
-    console.log(sh("docker", [...DC, "logs", "fetcher"]).out.split("\n").filter((l) => /yt-dlp|fetcher on/.test(l)).slice(-3).join("\n"));
+    const startLog = sh("docker", [...DC, "logs", "fetcher"]).out;
+    console.log(startLog.split("\n").filter((l) => /yt-dlp|fetcher on|self-check/i.test(l)).slice(-4).join("\n"));
+    ok(/self-check ok: non-root, no capabilities, no-new-privileges, seccomp, read-only system, no direct internet, no LAN, no outside DNS, process limit 1024/.test(startLog), "the fetcher's own start-up self-check passes");
 
     // ---- config: OWASP Docker Top 10
     const cfg = JSON.parse(sh("docker", [...DC, "config", "--format", "json"]).out);
@@ -255,7 +264,7 @@ async function host() {
       ok(!s.privileged && !(s.ports || []).length && !s.network_mode && !s.pid && !s.ipc, `${svc}: not privileged, no published port, no host network/pid/ipc (D03/D04)`);
       ok(!(s.volumes || []).some((v) => v.type === "bind" || /docker\.sock/.test(v.source || "")), `${svc}: no host folder or Docker socket mounted (D04)`);
       ok(s.mem_limit || (s.deploy && s.deploy.resources), `${svc}: memory limited (D07)`);
-      ok(s.pids_limit > 0 && s.cpus > 0, `${svc}: process and CPU limits (D07)`);
+      ok(s.pids_limit > 0 && s.cpu_shares > 0 && s.cpu_shares < 1024, `${svc}: process limit and low CPU priority (D07)`);
       ok(s.logging && s.logging.options && s.logging.options["max-size"], `${svc}: logs rotated (D10)`);
       if (svc !== "tunnel") ok(/^[1-9]\d*:[1-9]\d*$/.test(s.user || ""), `${svc}: non-root user ${s.user} (D01)`);
     }
@@ -277,7 +286,9 @@ async function host() {
     console.log(o.out.trim()); failed += +(/outside: (\d+)\//.exec(o.out) || [0, o.code ? 1 : 0])[1]; n += +(/(\d+) checks|\/(\d+) FAILED/.exec(o.out) || [0, 0])[1] || 0;
     const ins = sh("docker", ["exec", "-i", "-e", "MODE=inside", name("fetcher"), "node", "--input-type=module", "-"], { input: self, timeout: 300e3 });
     console.log(ins.out.trim()); failed += +(/inside: (\d+)\//.exec(ins.out) || [0, ins.code ? 1 : 0])[1];
-    ok(sh("docker", ["inspect", "-f", "{{.RestartCount}}", name("fetcher")]).out.trim() === "0", "the fetcher never restarted during the attacks (no crash)");
+    const rc = sh("docker", ["inspect", "-f", "{{.RestartCount}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}} started={{.State.StartedAt}}", name("fetcher")]).out.trim();
+    ok(rc.startsWith("0 "), "the fetcher never restarted during the attacks (no crash): " + rc);
+    if (!rc.startsWith("0 ")) console.log("---- fetcher log around the restart:\n" + sh("docker", [...DC, "logs", "--tail", "60", "fetcher"]).out.split("\n").map((l) => "   " + l.slice(0, 220)).join("\n"));
 
     // ---- tampering with yt-dlp on the data volume
     const F = name("fetcher");

@@ -75,10 +75,10 @@ and makes sure that even then nothing on the NAS or the home network is reachabl
 | D04 secure defaults | `read_only` root file system, `cap_drop: ALL`, `no-new-privileges`, Docker's default seccomp profile, no setuid/setgid program left in the image, no published port, no host network/PID/IPC, no Docker socket, no host folder mounted, `init` to reap killed child programs. |
 | D05 security context | `/tmp` is a 64 MB tmpfs mounted `noexec,nosuid,nodev`; data in a Docker volume owned by the user (0700). |
 | D06 secrets | `fetcher.env` (FETCHER_TOKEN, ASR_URL) and `tunnel.env` (TUNNEL_TOKEN) in `/volume1/docker/quickscript-secrets` (administrators only), never in the folder Synology Drive syncs, never in git; each container gets only its own. The fetcher removes its secret from its environment at start and starts yt-dlp/ffmpeg/deno with a minimal environment without it (checked on a real job: 0 of the programs observed could see it). Token rotated on 02/12/2026. |
-| D07 resources | Memory (1 GB / 256 MB), CPU (1.5 / 1), process (256 / 64) and file limits; job queue (40), new jobs (120 per 10 min), downloads capped while they stream (subtitles 20 MB, pictures 4 MB, audio 600 MB and a folder-size watchdog), cache capped (400 MB, 7 days). |
+| D07 resources | Memory (1 GB / 256 MB), processes (pids_limit 256 / 64, and `ulimit nproc` 1024 per user because Synology's kernel ignores pids_limit), file limits, low CPU priority (cpu_shares 512 / 256: DSM and the other containers come first; Synology's kernel has no hard CPU limit); job queue (40), new jobs (120 per 10 min), downloads capped while they stream (subtitles 20 MB, pictures 4 MB, audio 600 MB and a folder-size watchdog), cache capped (400 MB, 7 days). |
 | D08 image integrity | `FROM` lines and the tunnel image pinned by SHA-256 digest; yt-dlp installed only if its release's SHA2-256SUMS carries a valid signature by yt-dlp's key (fingerprint AC0CBBE6848D6A873464AF4E57CF65933B5A7581, checked at build) and the binary matches. The signed checksum file is kept with the binary: a yt-dlp modified on the data volume is detected at the next start, and the fetcher refuses to start rather than run it. |
 | D09 immutable | Code, node, ffmpeg and deno are read-only in the image; npm, npx, corepack and yarn removed. |
-| D10 logging | Logs rotated (3 × 10 MB); wrong tokens and every refusal of the egress gate are logged (destination and reason, never content). |
+| D10 logging | At every start the fetcher checks its own protections on the machine it runs on and logs `self-check ok: …` or `SELF-CHECK WARNING: …` (non-root, no capabilities, no-new-privileges, seccomp, read-only, no direct internet, no LAN, no outside DNS, process limit). Logs rotated (3 × 10 MB); wrong tokens and every refusal of the egress gate are logged (destination and reason, never content). |
 
 | OWASP API Security Top 10 2023 | |
 |---|---|
@@ -97,9 +97,23 @@ The Worker also limits `/api/asr` to 30 audio pieces a minute, even with the fet
 
 **Attack suite** (`node tests/nas-attack.mjs`, 02/12/2026): builds a throwaway copy of the stack from
 the real Dockerfile and compose file and runs 107 attacks from outside (what comes through the tunnel),
-85 checks from inside the fetcher as if an attacker already ran code there (escape, LAN, NAS, DSM,
+86 checks from inside the fetcher as if an attacker already ran code there (escape, LAN, NAS, DSM,
 metadata, DNS rebinding, writes, privileges, secrets), the container settings, and the tampered-yt-dlp
-scenario. All pass. It is part of `tests/run-all.sh` when Docker is running.
+scenario. It is part of `tests/run-all.sh` when Docker is running. Run of 02/12/2026 (latest yt-dlp
+2026.11.23): outside 107/107, inside 86/86, config and tampering all pass. Two of its checks were wrong
+and were fixed that day: the DNS-rebinding check now uses a public address that always answers, so a
+"connected" result can only mean the gate used the address it checked; the JIT check now looks only at
+`deno run` (yt-dlp also calls `deno --version`, which runs no outside code). It also found a real
+start-up race: the fetcher could start before the egress gate listened, fail to fetch yt-dlp and be
+restarted; it now waits for the gate to be healthy and retries a first download for a minute (an
+installed copy that fails verification still stops it at once).
+
+**Known limits on the NAS.** DSM's Container Manager shows each container's environment, so the
+fetcher's key is visible to NAS administrators in Container → fetcher → General; they control the
+NAS anyway. Docker logs use the rotated `json-file` driver (size-capped); DSM's Log tab only reads Synology's own
+`db` driver, so it shows nothing: `docker logs` over SSH shows them. Synology's kernel ignores
+`pids_limit` (warning at build time); `ulimit nproc` is the process cap that holds there, and the
+fetcher's start-up self-check confirms it.
 
 Other sites in the list: when they require a sign-in (some Instagram, Facebook, Vimeo videos), the
 fetcher says so (`login`); it holds no account and no cookies, by design.

@@ -26,6 +26,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
+import net from "node:net";
+import dnsp from "node:dns/promises";
 import { platformOf } from "./platforms.mjs";
 import { parseSubs, parseWhisper, cleanSpeech } from "./subs.mjs";
 
@@ -453,4 +455,30 @@ server.keepAliveTimeout = 5e3; server.maxRequestsPerSocket = 100;
 // a crash would restart the container; still, one unexpected error must not stop the service
 process.on("unhandledRejection", (e) => log("unhandled:", e && e.message));
 process.on("uncaughtException", (e) => log("uncaught:", e && e.message));
+/** In Docker: check at every start that the protections are really in place on this machine, and say
+ * so in the log (Container Manager → Container → fetcher → Log). A NAS kernel can silently ignore a
+ * setting (Synology's ignores pids_limit, hence the nproc limit): this line shows what holds. */
+async function selfCheck() {
+  if (!fs.existsSync("/.dockerenv") && env.FETCHER_SELFCHECK !== "1") return;
+  const ok = [], bad = [];
+  const add = (cond, name) => (cond ? ok : bad).push(name);
+  let st = ""; try { st = fs.readFileSync("/proc/self/status", "utf8"); } catch (e) {}
+  add(process.getuid() !== 0, "non-root");
+  add(/CapEff:\s+0{16}/.test(st) && /CapBnd:\s+0{16}/.test(st), "no capabilities");
+  add(/NoNewPrivs:\s+1/.test(st), "no-new-privileges");
+  add(/Seccomp:\s+2/.test(st), "seccomp");
+  let wrote = false; try { fs.writeFileSync("/app/.selfcheck", "x"); wrote = true; fs.rmSync("/app/.selfcheck"); } catch (e) {}
+  add(!wrote, "read-only system");
+  const direct = await new Promise((res) => { const c = net.connect({ host: "1.1.1.1", port: 443, timeout: 3000 }); c.on("connect", () => { c.destroy(); res(true); }); c.on("timeout", () => { c.destroy(); res(false); }); c.on("error", () => res(false)); });
+  add(!direct, "no direct internet");
+  const lan = await new Promise((res) => { const c = net.connect({ host: "192.168.1.1", port: 80, timeout: 3000 }); c.on("connect", () => { c.destroy(); res(true); }); c.on("timeout", () => { c.destroy(); res(false); }); c.on("error", () => res(false)); });
+  add(!lan, "no LAN");
+  let resolved = false; try { await dnsp.lookup("example.com"); resolved = true; } catch (e) {}
+  add(!resolved, "no outside DNS");
+  let lim = ""; try { lim = fs.readFileSync("/proc/self/limits", "utf8"); } catch (e) {}
+  const procs = (/Max processes\s+(\d+|unlimited)/.exec(lim) || [])[1] || "?";
+  add(procs !== "unlimited" && +procs <= 4096, "process limit " + procs);
+  log(bad.length ? `SELF-CHECK WARNING: ${bad.join(", ")} FAILED (ok: ${ok.join(", ")})` : `self-check ok: ${ok.join(", ")}`);
+}
+if (env.FETCHER_NO_LISTEN !== "1") selfCheck().catch((e) => log("self-check error:", e.message));
 if (env.FETCHER_NO_LISTEN !== "1") server.listen(PORT, HOST, () => log(`Quickscri.pt fetcher on http://${HOST}:${PORT} (transcription: ${ASR_URL ? "Cloudflare" : ""}${ASR_URL && fs.existsSync(MODEL) ? ", local fallback" : ""}${!ASR_URL && fs.existsSync(MODEL) ? "local Whisper" : ""}${!ASR_URL && !fs.existsSync(MODEL) ? "NONE: set ASR_URL" : ""})`));
