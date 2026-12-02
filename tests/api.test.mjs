@@ -36,6 +36,17 @@ r = await fetch(SITE + "/api/asr", { method: "POST", headers: { "content-type": 
 ok(r.status === 401, "asr without the fetcher's token refused (401)");
 r = await fetch(SITE + "/api/asr", { method: "POST", headers: { "content-type": "audio/mpeg", origin: SITE, authorization: "Bearer " + "x".repeat(64) }, body: new Uint8Array(1000) });
 ok(r.status === 401, "asr from the site's own page with a made-up token refused (401)");
+r = await fetch(SITE + "/api/asr?engine=voxtral", { method: "POST", headers: { "content-type": "audio/mpeg" }, body: new Uint8Array(1000) });
+ok(r.status === 401, "Voxtral (Bedrock) speech recognition without the fetcher's token refused (401)");
+// the Worker's OpenID Connect documents (for AWS STS): public, and never the private key
+r = await fetch(SITE + "/.well-known/jwks.json");
+const jw = await r.text();
+ok(r.status === 200 && /"kty":"RSA"/.test(jw) && !/"(d|p|q|dp|dq|qi)":/.test(jw), "JWKS published, public parts only");
+r = await fetch(SITE + "/.well-known/openid-configuration");
+const oc = await r.json().catch(() => ({}));
+ok(r.status === 200 && /\/\.well-known\/jwks\.json$/.test(oc.jwks_uri || "") && oc.issuer, "OIDC discovery document");
+r = await fetch(SITE + "/.well-known/anything-else");
+ok(r.status === 404, "other /.well-known paths: 404");
 r = await fetch(SITE + "/api/asr");
 ok(r.status === 405, "asr: GET refused");
 r = await get("/api/transcript?v=dQw4w9WgXcQ&track=" + encodeURIComponent("https://evil.example/"));

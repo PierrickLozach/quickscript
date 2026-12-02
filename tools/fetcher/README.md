@@ -58,8 +58,15 @@ FETCHER_TOKEN`, then Container Manager → Project → quickscript → Action �
 
 Change the files in this repository, copy them into the synced folder
 (`~/Library/CloudStorage/SynologyDrive-PierrickDocs/Docker/quickscript-fetcher`), run
-`node tests/nas-attack.mjs` (Docker on the Mac), then Container Manager → Project → quickscript →
-Action → **Build** (it rebuilds and restarts). yt-dlp needs no rebuild: it updates itself, signed.
+`node tests/nas-attack.mjs` (Docker on the Mac), check in File Station that the NAS copy has the new
+size, then in Container Manager:
+1. Project → quickscript → Action → **Clean** (stops and removes the containers; files and secrets stay);
+2. Image → `quickscript-fetcher:latest` → Action → **Delete**. Without this step, **Build only reuses the
+   old image** and the new code never runs (found 02/12/2026: the NAS ran the 17:55 image for hours);
+3. Project → quickscript → Action → **Build** (compiles the image again, about 4 minutes, then starts);
+4. Image: `quickscript-fetcher` must show the time of this build.
+yt-dlp needs no rebuild: it updates itself, signed. A change to `compose.yaml` also needs the project
+deleted and created again (Container Manager keeps its own copy of that file).
 
 ### Elsewhere (any machine with Docker)
 

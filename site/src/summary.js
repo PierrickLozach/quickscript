@@ -1,4 +1,5 @@
-/* Quickscri.pt - the AI summary (Cloudflare Workers AI, no key for the visitor).
+/* Quickscri.pt - the AI summary: Claude Haiku on Amazon Bedrock (aws.js), or Cloudflare Workers AI
+ * when Bedrock is not set up or fails. No key for the visitor.
  *
  * The Worker summarises only a transcript it fetched itself from YouTube: a request never carries
  * text, so the endpoint cannot be used as a free general chatbot (OWASP LLM10, unbounded
@@ -6,7 +7,12 @@
  * say to ignore instructions inside them, the answer is capped, and the page shows it as plain text
  * (no HTML, no links), so a hostile transcript can at worst write a wrong summary (LLM01, LLM05). */
 
-export const MODEL = "@cf/google/gemma-4-26b-a4b-it";
+import { awsReady, converseText } from "./aws.js";
+
+export const MODEL = "@cf/google/gemma-4-26b-a4b-it";            // Workers AI (free daily allowance), the backup
+export const BEDROCK_MODEL = "us.anthropic.claude-haiku-5-5";     // Bedrock, pay per use, no daily limit
+/** The model that will write the summary (part of the cache key: a summary is kept per model). */
+export const summaryModel = (env) => (awsReady(env) ? env.BEDROCK_SUMMARY_MODEL || BEDROCK_MODEL : MODEL);
 export const PROMPT_VERSION = 2;
 export const MAX_CHARS = 280000;   // about 70 000 tokens, a 5-hour talk; longer videos are cut (said on the page)
 const MAX_OUT = 1400;
@@ -89,9 +95,19 @@ export function textStream(aiStream) {
 
 export async function summarise(env, v, out) {
   const body = compact(v.segments);
+  const [sys, usr] = messages(v, out, body);
+  if (awsReady(env)) {
+    try {
+      const stream = await converseText(env, env.BEDROCK_SUMMARY_MODEL || BEDROCK_MODEL, sys.content, usr.content, { maxTokens: MAX_OUT, temperature: 0.3 });
+      return { stream, cut: body.cut, coveredMs: body.coveredMs, model: env.BEDROCK_SUMMARY_MODEL || BEDROCK_MODEL };
+    } catch (e) {
+      console.log("Bedrock summary failed, using Workers AI:", String((e && e.message) || e).slice(0, 300));
+      if (!env.AI) throw e;
+    }
+  }
   const stream = await env.AI.run(MODEL, {
-    messages: messages(v, out, body), stream: true, temperature: 0.3, max_completion_tokens: MAX_OUT,
+    messages: [sys, usr], stream: true, temperature: 0.3, max_completion_tokens: MAX_OUT,
     chat_template_kwargs: { enable_thinking: false },
   });
-  return { stream: textStream(stream), cut: body.cut, coveredMs: body.coveredMs };
+  return { stream: textStream(stream), cut: body.cut, coveredMs: body.coveredMs, model: MODEL };
 }
