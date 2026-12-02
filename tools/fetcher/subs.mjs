@@ -50,20 +50,25 @@ export function parseCues(txt) {
   return tidy(out);
 }
 
+/** Speech-recognition lines: [[ms, text]] without music/silence markers; [] when only Whisper's usual
+ * inventions over audio without speech were heard ("Thank you.", "Thanks for watching"…). */
+const FILLER = /^(thank you( (so much|very much|for watching))?|thanks for watching|you|bye|subtitles by .*|merci( beaucoup)?|sous-titr.*|untertitel.*|gracias)[.!]*$/i;
+export function cleanSpeech(segs) {
+  const out = [];
+  for (const [ms, raw] of segs) {
+    const text = clean(raw);
+    if (!text || /^[\[(*♪].*[\])*♪]$/.test(text)) continue;
+    out.push([Math.max(0, Math.round(+ms || 0)), text]);
+  }
+  const res = tidy(out);
+  return res.every(([, t]) => FILLER.test(t)) ? [] : res;
+}
+
 /** whisper.cpp's JSON output. */
 export function parseWhisper(txt) {
   let j; try { j = JSON.parse(txt); } catch (e) { return { lang: "", segments: [] }; }
-  const segs = [];
-  for (const s of (j && j.transcription) || []) {
-    const text = clean(s && s.text);
-    // whisper's markers for music and silence: [Music], *music*, (applause)…
-    if (!text || /^[\[(*♪].*[\])*♪]$/.test(text)) continue;
-    segs.push([Math.max(0, Math.round(+(s.offsets && s.offsets.from) || 0)), text]);
-  }
-  const out = tidy(segs);
-  // Whisper's usual inventions on audio without speech, when they are all it heard
-  const FILLER = /^(thank you( (so much|very much|for watching))?|thanks for watching|you|bye|subtitles by .*|merci( beaucoup)?|sous-titr.*|untertitel.*|gracias)[.!]*$/i;
-  return { lang: String((j && j.result && j.result.language) || ""), segments: out.every(([, t]) => FILLER.test(t)) ? [] : out };
+  const segs = ((j && j.transcription) || []).map((s) => [s && s.offsets && s.offsets.from, s && s.text]);
+  return { lang: String((j && j.result && j.result.language) || ""), segments: cleanSpeech(segs) };
 }
 
 export function parseSubs(txt, ext) {

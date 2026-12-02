@@ -32,6 +32,8 @@ const MAX_URL = 600;
 export function platformOf(raw) {
   const s = String(raw || "").trim();
   if (!s || s.length > MAX_URL) return null;
+  // tabs, line breaks, spaces or other control characters inside a link: refused, not silently removed
+  if (/[\u0000-\u0020\u007f-\u00a0\u2028\u2029]/.test(s)) return null;
   let u;
   try { u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(s) ? s : "https://" + s); } catch (e) { return null; }
   if (u.protocol === "http:") u.protocol = "https:";

@@ -129,6 +129,40 @@ async function apiSummary(req, env, ctx) {
   return new Response(body, { headers: { ...HEADERS, "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-cut-at": cutAt } });
 }
 
+/** Speech recognition for the fetcher only (its token, compared in constant time): one MP3 piece of at
+ * most 10 minutes / 8 MB, streamed to Whisper on Workers AI. Returns { lang, segments: [[ms, text]] }. */
+const ASR_MODEL = "@cf/openai/whisper-large-v3-turbo";
+const MAX_ASR_BYTES = 8 * 1024 * 1024;
+async function sameSecret(a, b) {
+  if (!a || !b) return false;
+  const enc = new TextEncoder();
+  const [x, y] = await Promise.all([crypto.subtle.digest("SHA-256", enc.encode(a)), crypto.subtle.digest("SHA-256", enc.encode(b))]);
+  const u = new Uint8Array(x), v = new Uint8Array(y);
+  let d = 0; for (let i = 0; i < u.length; i++) d |= u[i] ^ v[i];
+  return d === 0;
+}
+async function apiAsr(req, url, env) {
+  if (req.method !== "POST") return fail("method", 405);
+  const m = /^Bearer (.{32,200})$/.exec(req.headers.get("authorization") || "");
+  if (!m || !env.FETCHER_TOKEN || !(await sameSecret(m[1], env.FETCHER_TOKEN))) return fail("token", 401);
+  if (await tooFast(env.RL_ASR, "fetcher")) return fail("rate", 429);
+  if (!/^audio\/mpeg$/i.test(req.headers.get("content-type") || "")) return fail("invalid", 415);
+  const len = +(req.headers.get("content-length") || 0);
+  if (!len || len > MAX_ASR_BYTES || !req.body) return fail("too_large", 413);
+  const lang = url.searchParams.get("lang") || "";
+  if (lang && !/^[a-z]{2,3}$/.test(lang)) return fail("invalid", 400);
+  if (!env.AI) return fail("ai_busy", 503);
+  let r;
+  try { r = await env.AI.run(ASR_MODEL, { audio: { body: req.body, contentType: "audio/mpeg" }, vad_filter: true, ...(lang ? { language: lang } : {}) }); }
+  catch (e) { return fail(/3036|quota|neuron|limit/i.test(String((e && e.message) || "")) ? "ai_quota" : "ai_busy", 503); }
+  const segments = [];
+  for (const s of (r && Array.isArray(r.segments) ? r.segments : [])) {
+    const text = String((s && s.text) || "").replace(/\s+/g, " ").trim().slice(0, 2000);
+    if (text && segments.length < 5000) segments.push([Math.max(0, Math.round((+s.start || 0) * 1000)), text]);
+  }
+  return json({ lang: String((r && r.transcription_info && r.transcription_info.language) || "").slice(0, 16), segments });
+}
+
 /** youtube.com/watch?v=X with the site's address instead: open the video here. */
 function shortcut(url) {
   const id = parseId("https://www.youtube.com" + url.pathname + url.search);
@@ -144,6 +178,7 @@ export default {
     const url = new URL(req.url);
     if (url.pathname === "/api/transcript") return apiTranscript(req, url, env, ctx);
     if (url.pathname === "/api/summary") return apiSummary(req, env, ctx);
+    if (url.pathname === "/api/asr") return apiAsr(req, url, env);
     if (url.pathname.startsWith("/api/")) return fail("not_found", 404);
     if (url.pathname === "/watch" || /^\/(shorts|live|embed|v)\/[A-Za-z0-9_-]{11}\/?$/.test(url.pathname)) return shortcut(url);
     return env.ASSETS.fetch(req);

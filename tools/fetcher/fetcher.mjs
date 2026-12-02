@@ -27,10 +27,16 @@ import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { platformOf } from "./platforms.mjs";
-import { parseSubs, parseWhisper } from "./subs.mjs";
+import { parseSubs, parseWhisper, cleanSpeech } from "./subs.mjs";
 
 const env = process.env;
 const TOKEN = env.FETCHER_TOKEN || "";
+delete process.env.FETCHER_TOKEN;          // never passed on to yt-dlp, ffmpeg or deno (see childEnv)
+/** What child programs see: no secret, only what they need (paths, proxy, temporary folder). A bug in
+ * yt-dlp, ffmpeg or deno that reads its own environment finds nothing worth stealing. */
+const CHILD_KEYS = ["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "TZ", "XDG_CACHE_HOME", "DENO_DIR", "DENO_NO_UPDATE_CHECK",
+  "HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "NO_PROXY", "no_proxy", "SSL_CERT_FILE"];
+export const childEnv = () => Object.fromEntries([...CHILD_KEYS.filter((k) => env[k] != null).map((k) => [k, env[k]]), ["PYTHONWARNINGS", "ignore"], ["PYTHONDONTWRITEBYTECODE", "1"]]);
 const PORT = +(env.PORT || 8790), HOST = env.HOST || "127.0.0.1";
 const DATA = env.FETCHER_DATA || path.join(os.homedir(), ".quickscript");
 const MODEL = env.WHISPER_MODEL || path.join(DATA, "models", "ggml-large-v3-turbo-q5_0.bin");
@@ -38,6 +44,11 @@ const MODEL = env.WHISPER_MODEL || path.join(DATA, "models", "ggml-large-v3-turb
 const VAD = env.WHISPER_VAD || path.join(DATA, "models", "ggml-silero-v5.1.2.bin");
 const BIN = { ytdlp: env.YTDLP || "yt-dlp", ffmpeg: env.FFMPEG || "ffmpeg", whisper: env.WHISPER || "whisper-cli" };
 const MAX_AUDIO_SECONDS = +(env.MAX_AUDIO_SECONDS || 4 * 3600);       // longer videos: subtitles only
+// speech recognition by the site's Worker (Cloudflare Workers AI, Whisper large-v3-turbo): this machine
+// only downloads the audio, so a small NAS is enough. Local whisper.cpp is used when it is not set or fails.
+const ASR_URL = /^https:\/\//.test(env.ASR_URL || "") ? env.ASR_URL : "";
+const MAX_CACHE_BYTES = +(env.MAX_CACHE_BYTES || 400 * 1024 * 1024);
+const CHUNK_SECONDS = 600;
 const MAX_AUDIO_BYTES = 600 * 1024 * 1024, MAX_SUBS_BYTES = 20 * 1024 * 1024;
 const KEEP_DONE = 7 * 86400e3, KEEP_ERROR = 10 * 60e3;
 const PARALLEL_INFO = 3, MAX_QUEUE = 40, MAX_NEW_PER_10_MIN = 120;
@@ -48,11 +59,18 @@ fs.mkdirSync(path.join(DATA, "work"), { recursive: true, mode: 0o700 });
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 
 /* ---------------------------------------------------------------- running programs */
-function run(cmd, args, { timeout = 120e3, max = 64 * 1024 * 1024, onErr } = {}) {
+function dirBytes(dir) {
+  let n = 0;
+  try { for (const f of fs.readdirSync(dir)) { try { n += fs.statSync(path.join(dir, f)).size; } catch (e) {} } } catch (e) {}
+  return n;
+}
+function run(cmd, args, { timeout = 120e3, max = 64 * 1024 * 1024, onErr, watchDir, maxDirBytes } = {}) {
   return new Promise((resolve) => {
-    const p = spawn(cmd, args, { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, PYTHONWARNINGS: "ignore" } });
+    const p = spawn(cmd, args, { stdio: ["ignore", "pipe", "pipe"], env: childEnv() });
     let out = [], size = 0, err = "", done = false;
-    const finish = (code) => { if (done) return; done = true; clearTimeout(t); resolve({ code, out: Buffer.concat(out).toString("utf8"), err }); };
+    // a download whose size the site does not announce: stopped when the folder grows past the cap
+    const watch = watchDir && setInterval(() => { if (dirBytes(watchDir) > maxDirBytes) { p.kill("SIGKILL"); err += "\nTOO_LARGE"; } }, 1000);
+    const finish = (code) => { if (done) return; done = true; clearTimeout(t); if (watch) clearInterval(watch); resolve({ code, out: Buffer.concat(out).toString("utf8"), err }); };
     const t = setTimeout(() => { p.kill("SIGKILL"); err += "\nTIMEOUT"; finish(-1); }, timeout);
     p.stdout.on("data", (d) => { size += d.length; if (size > max) { p.kill("SIGKILL"); err += "\nTOO_LARGE"; } else out.push(d); });
     p.stderr.on("data", (d) => { const s = d.toString(); err = (err + s).slice(-8000); if (onErr) onErr(s); });
@@ -60,7 +78,14 @@ function run(cmd, args, { timeout = 120e3, max = 64 * 1024 * 1024, onErr } = {})
     p.on("close", finish);
   });
 }
-const YTDLP_BASE = ["--ignore-config", "--no-playlist", "--use-extractors", "default,-generic", "--socket-timeout", "20",
+// no config files, no plugins, no remote code, no generic extractor (it would open any address), and
+// through the egress gate when there is one (Docker: the fetcher's network has no other way out)
+// YouTube's own JavaScript (its "challenge") is run by deno with no permission at all (no file, network
+// or environment access: yt-dlp passes none) and, here, with the JIT compiler off (jitless), which
+// removes the part of a JavaScript engine that most engine exploits go through.
+const YTDLP_BASE = ["--ignore-config", "--no-plugin-dirs", "--no-remote-components", "--no-playlist", "--use-extractors", "default,-generic", "--socket-timeout", "20",
+  "--extractor-args", "youtube-ejs:jitless=true", "--fixup", "never", "--no-exec", "--no-cookies", "--no-mtime",
+  ...(env.YTDLP_PROXY ? ["--proxy", env.YTDLP_PROXY] : []),
   "--no-warnings", "--no-progress", "--no-cache-dir", "--restrict-filenames", "--match-filter", "!is_live & !playlist_count"];
 
 /** yt-dlp's error, as one of the page's error codes. */
@@ -141,24 +166,50 @@ function defaultTrack(tracks, lang) {
   return tracks.find((t) => !t.auto && base(t.code) === base(L)) || tracks.find((t) => t.auto && base(t.code) === base(L))
     || tracks.find((t) => !t.auto && base(t.code) === "en") || tracks.find((t) => !t.auto) || tracks[0] || null;
 }
+/** An https address, read with a hard size cap as it streams in (the cap counts decompressed bytes, so
+ * a "zip bomb" stops at the cap too). Redirects are followed by hand: 3 at most, https only. */
+const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+export async function fetchCapped(url, max, { timeout = 30e3, type } = {}) {
+  const signal = AbortSignal.timeout(timeout);
+  for (let hop = 0; hop < 4; hop++) {
+    if (!/^https:\/\//i.test(url || "")) throw new Error("https only");
+    const r = await fetch(url, { redirect: "manual", signal, headers: { "user-agent": UA } });
+    if (r.status >= 300 && r.status < 400 && r.headers.get("location")) { url = new URL(r.headers.get("location"), url).toString(); continue; }
+    if (!r.ok) throw new Error("status " + r.status);
+    if (type && !type.test(r.headers.get("content-type") || "")) throw new Error("type");
+    if (+(r.headers.get("content-length") || 0) > max) throw new Error("too large");
+    const parts = []; let n = 0;
+    for await (const c of r.body) { n += c.length; if (n > max) throw new Error("too large"); parts.push(c); }
+    return Buffer.concat(parts);
+  }
+  throw new Error("too many redirects");
+}
+/** The video's picture as a small JPEG data address: downloaded with a size cap (images only), then
+ * decoded by ffmpeg from memory with every protocol but pipe disabled. "" when anything is off. */
 async function thumbnailBuf(url) {
-  if (!/^https:\/\//.test(url || "")) return "";
+  let buf;
+  try { buf = await fetchCapped(url, 4e6, { timeout: 15e3, type: /^image\//i }); } catch (e) { return ""; }
   return new Promise((resolve) => {
-    const p = spawn(BIN.ffmpeg, ["-nostdin", "-loglevel", "error", "-i", url, "-frames:v", "1", "-vf", "scale=480:-2", "-q:v", "6", "-f", "mjpeg", "pipe:1"], { stdio: ["ignore", "pipe", "ignore"] });
+    const p = spawn(BIN.ffmpeg, ["-nostdin", "-loglevel", "error", "-protocol_whitelist", "pipe", "-f", "image2pipe", "-i", "pipe:0",
+      "-frames:v", "1", "-vf", "scale=480:-2", "-q:v", "6", "-threads", "1", "-f", "mjpeg", "pipe:1"], { stdio: ["pipe", "pipe", "ignore"], env: childEnv() });
     const chunks = []; let n = 0;
     const t = setTimeout(() => p.kill("SIGKILL"), 15e3);
     p.stdout.on("data", (d) => { n += d.length; if (n < 200 * 1024) chunks.push(d); else p.kill("SIGKILL"); });
     p.on("close", (code) => { clearTimeout(t); resolve(code === 0 && n && n < 200 * 1024 ? "data:image/jpeg;base64," + Buffer.concat(chunks).toString("base64") : ""); });
     p.on("error", () => { clearTimeout(t); resolve(""); });
+    p.stdin.on("error", () => {}); p.stdin.end(buf);
   });
 }
-async function download(url, max) {
-  const r = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(30e3), headers: { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36" } });
-  if (!r.ok) throw new Error("subs " + r.status);
-  const buf = Buffer.from(await r.arrayBuffer());
-  if (buf.length > max) throw new Error("subs too large");
-  return buf.toString("utf8");
+/** What a downloaded file really is (ffprobe, local file only). Only plain audio/video containers are
+ * accepted: a "media" file that is in fact a playlist (HLS, concat…) could make ffmpeg read other
+ * files or addresses. Returns ffmpeg's name for the format, or "". */
+const MEDIA = /^(mov|matroska|mp3|ogg|wav|flac|aac|mpegts|flv|asf|webm|m4a|mp4|amr|caf|aiff|opus)$/;
+async function mediaFormat(file) {
+  const r = await run(env.FFPROBE || "ffprobe", ["-v", "error", "-protocol_whitelist", "file", "-show_entries", "format=format_name", "-of", "default=nw=1:nk=1", file], { timeout: 30e3, max: 4096 });
+  const first = (r.out || "").trim().split(",")[0];
+  return r.code === 0 && MEDIA.test(first) ? first : "";
 }
+async function download(url, max) { return (await fetchCapped(url, max)).toString("utf8"); }
 
 async function work(j) {
   j.status = "working"; j.stage = "info";
@@ -200,7 +251,7 @@ async function subsWithYtdlp(j, t) {
   try {
     const lang = t.auto ? t.code + "-orig" : t.code;
     const r = await run(BIN.ytdlp, [...YTDLP_BASE, "--skip-download", t.auto ? "--write-auto-subs" : "--write-subs", "--sub-langs", lang,
-      "--sub-format", "json3/vtt/srt/best", "-o", path.join(dir, "s.%(ext)s"), "--", j.url], { timeout: 90e3 });
+      "--sub-format", "json3/vtt/srt/best", "-o", path.join(dir, "s.%(ext)s"), "--", j.url], { timeout: 90e3, watchDir: dir, maxDirBytes: MAX_SUBS_BYTES * 2 });
     if (r.code !== 0) return [];
     for (const f of fs.readdirSync(dir)) {
       const ext = f.split(".").pop();
@@ -213,34 +264,89 @@ async function subsWithYtdlp(j, t) {
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
+/** Audio as 10-minute MP3 pieces (16 kHz mono, 32 kb/s: about 2.4 MB each). */
+async function chunks(dir, input) {
+  const fmt = await mediaFormat(path.join(dir, input));
+  if (!fmt) return null;
+  const c = await run(BIN.ffmpeg, ["-nostdin", "-loglevel", "error", "-y", "-protocol_whitelist", "file", "-f", fmt, "-i", path.join(dir, input), "-vn", "-threads", "2", "-ac", "1", "-ar", "16000",
+    "-c:a", "libmp3lame", "-b:a", "32k", "-f", "segment", "-segment_time", String(CHUNK_SECONDS), "-reset_timestamps", "1", path.join(dir, "c%03d.mp3")], { timeout: 20 * 60e3 });
+  if (c.code !== 0) return null;
+  return fs.readdirSync(dir).filter((f) => /^c\d{3}\.mp3$/.test(f)).sort();
+}
+/** One piece transcribed by the Worker: { lang, segs: [[ms, text]] } (times from the piece's start). */
+async function asrPiece(file, lang) {
+  const buf = fs.readFileSync(file);
+  const u = new URL(ASR_URL); if (lang && lang !== "auto") u.searchParams.set("lang", lang);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    let r;
+    try { r = await fetch(u, { method: "POST", body: buf, headers: { authorization: `Bearer ${TOKEN}`, "content-type": "audio/mpeg" }, signal: AbortSignal.timeout(180e3) }); }
+    catch (e) { if (attempt < 2) { await new Promise((res) => setTimeout(res, 2000 * (attempt + 1))); continue; } throw new Error("asr unreachable"); }
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && Array.isArray(j.segments)) return { lang: String(j.lang || "").slice(0, 16), segs: j.segments };
+    if (r.status === 503 && j.error === "ai_quota") throw Object.assign(new Error("quota"), { quota: true });
+    if (r.status >= 500 && attempt < 2) { await new Promise((res) => setTimeout(res, 2000 * (attempt + 1))); continue; }
+    throw new Error("asr " + r.status + " " + (j.error || ""));
+  }
+}
+async function transcribeRemote(j, dir, input, lang) {
+  const pieces = await chunks(dir, input);
+  if (!pieces || !pieces.length) throw new Error("no audio");
+  const all = []; let found = lang !== "auto" ? lang : "";
+  const start = Date.now();
+  for (let i = 0; i < pieces.length; i++) {
+    const r = await asrPiece(path.join(dir, pieces[i]), found || lang);
+    if (!found && r.lang) found = r.lang;          // the same language for every piece of one video
+    for (const [ms, text] of r.segs) all.push([ms + i * CHUNK_SECONDS * 1000, text]);
+    j.progress = Math.min(0.99, (i + 1) / pieces.length);
+    j.eta = start + (Date.now() - start) / j.progress;
+    fs.rmSync(path.join(dir, pieces[i]), { force: true });
+  }
+  return { lang: found, segments: cleanSpeech(all) };
+}
+async function transcribeLocal(j, dir, input, lang, seconds) {
+  if (!fs.existsSync(MODEL)) throw new Error("no local model");
+  const wav = path.join(dir, "a.wav");
+  const fmt = await mediaFormat(path.join(dir, input));
+  if (!fmt) throw new Error("not a media file");
+  const c = await run(BIN.ffmpeg, ["-nostdin", "-loglevel", "error", "-y", "-protocol_whitelist", "file", "-f", fmt, "-i", path.join(dir, input), "-vn", "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", wav], { timeout: 20 * 60e3 });
+  if (c.code !== 0) throw new Error("no audio");
+  const start = Date.now();
+  const w = await run(BIN.whisper, ["-m", MODEL, "-f", wav, "-l", lang, "-t", String(Math.min(8, os.cpus().length)), "-oj", "-of", path.join(dir, "out"), "-pp", "-np",
+    ...(fs.existsSync(VAD) ? ["--vad", "-vm", VAD, "-vt", "0.35"] : [])],
+    { timeout: Math.max(10 * 60e3, seconds * 4000), onErr: (s) => {
+      const m = [...s.matchAll(/progress\s*=\s*(\d+)%/g)].pop();
+      if (m) { j.progress = Math.min(0.99, +m[1] / 100); if (j.progress > 0.04) j.eta = start + (Date.now() - start) / j.progress; }
+    } });
+  if (w.code !== 0 || !fs.existsSync(path.join(dir, "out.json"))) throw new Error("whisper failed");
+  return parseWhisper(fs.readFileSync(path.join(dir, "out.json"), "utf8"));
+}
+
 async function transcribe(j) {
   const dir = fs.mkdtempSync(path.join(DATA, "work", "a-"));
   try {
     j.status = "working"; j.stage = "audio"; j.progress = 0;
     const r = await run(BIN.ytdlp, [...YTDLP_BASE, "-f", "bestaudio[filesize<600M]/bestaudio/best[height<=480]/best", "--max-filesize", String(MAX_AUDIO_BYTES),
-      "-o", path.join(dir, "in.%(ext)s"), "--", j.url], { timeout: 30 * 60e3,
+      "-o", path.join(dir, "in.%(ext)s"), "--", j.url], { timeout: 30 * 60e3, watchDir: dir, maxDirBytes: MAX_AUDIO_BYTES + 32 * 1024 * 1024,
       onErr: (s) => { const m = s.match(/(\d{1,3}(?:\.\d)?)%/); if (m) j.progress = Math.min(0.99, +m[1] / 100); } });
     const input = fs.readdirSync(dir).find((f) => f.startsWith("in.") && !f.endsWith(".part"));
     if (r.code !== 0 || !input) return fail(j, errorCode(r.err));
-    j.stage = "transcribing"; j.progress = 0;
-    const wav = path.join(dir, "a.wav");
-    const c = await run(BIN.ffmpeg, ["-nostdin", "-loglevel", "error", "-y", "-i", path.join(dir, input), "-vn", "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", wav], { timeout: 20 * 60e3 });
-    fs.rmSync(path.join(dir, input), { force: true });
-    if (c.code !== 0) return fail(j, "no_captions");
-    const seconds = j.meta.seconds || Math.round(fs.statSync(wav).size / 32000);
-    const start = Date.now();
+    j.stage = "transcribing"; j.progress = 0; j.eta = 0;
+    const seconds = j.meta.seconds || 0;
     const lang = j.track && j.track.startsWith("w.") && j.track !== "w.auto" ? j.track.slice(2) : "auto";
-    const w = await run(BIN.whisper, ["-m", MODEL, "-f", wav, "-l", lang, "-t", String(Math.min(8, os.cpus().length)), "-oj", "-of", path.join(dir, "out"), "-pp", "-np",
-      ...(fs.existsSync(VAD) ? ["--vad", "-vm", VAD, "-vt", "0.35"] : [])],
-      { timeout: Math.max(10 * 60e3, seconds * 2000), onErr: (s) => {
-        const m = [...s.matchAll(/progress\s*=\s*(\d+)%/g)].pop();
-        if (m) { j.progress = Math.min(0.99, +m[1] / 100); if (j.progress > 0.04) j.eta = start + (Date.now() - start) / j.progress; }
-      } });
-    if (w.code !== 0 || !fs.existsSync(path.join(dir, "out.json"))) return fail(j, "youtube");
-    const { lang: found, segments } = parseWhisper(fs.readFileSync(path.join(dir, "out.json"), "utf8"));
-    if (!segments.length) return fail(j, "no_speech");
-    finish(j, { ...j.meta, seconds, transcribed: true, track: "w." + (found || "auto"), tracks: listed(j.tracksFound || [], true, found), segments });
-    log("job", j.id, `transcribed ${seconds}s of audio in ${Math.round((Date.now() - start) / 1000)}s`);
+    const start = Date.now();
+    let out = null, how = "";
+    if (ASR_URL) {
+      try { out = await transcribeRemote(j, dir, input, lang); how = "Cloudflare"; }
+      catch (e) { log("job", j.id, "Cloudflare transcription failed:", e.message, fs.existsSync(MODEL) ? "- local fallback" : ""); if (e.quota && !fs.existsSync(MODEL)) return fail(j, "ai_quota"); }
+    }
+    if (!out) {
+      try { j.progress = 0; j.eta = 0; out = await transcribeLocal(j, dir, input, lang, seconds); how = "local"; }
+      catch (e) { log("job", j.id, "local transcription failed:", e.message); return fail(j, ASR_URL ? "ai_busy" : "youtube"); }
+    }
+    if (!out.segments.length) return fail(j, "no_speech");
+    const total = seconds || Math.round(out.segments[out.segments.length - 1][0] / 1000) + 5;
+    finish(j, { ...j.meta, seconds: total, transcribed: true, track: "w." + (out.lang || "auto"), tracks: listed(j.tracksFound || [], true, out.lang), segments: out.segments });
+    log("job", j.id, `transcribed ${total}s of audio in ${Math.round((Date.now() - start) / 1000)}s (${how})`);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
@@ -265,10 +371,23 @@ function startJob(url, track) {
   jobs.set(id, j); queue.push(j); pump();
   return { job: j };
 }
+// sites change often and yt-dlp follows: in Docker it updates itself once a day (its binary is in /data)
+if (env.YTDLP_SELF_UPDATE === "1") {
+  const update = () => run("/bin/sh", ["/app/update-ytdlp.sh"], { timeout: 600e3 }).then((r) => log("yt-dlp update:", ((r.out || "") + (r.err || "")).trim().split("\n").pop()));
+  setInterval(update, 86400e3).unref();
+}
 // forget old jobs (the disk keeps finished ones for 7 days)
 setInterval(() => {
   for (const [id, j] of jobs) if ((j.status === "done" && Date.now() - j.at > 3600e3) || (j.status === "error" && Date.now() - j.at > KEEP_ERROR)) jobs.delete(id);
-  try { for (const f of fs.readdirSync(path.join(DATA, "cache"))) { const p = path.join(DATA, "cache", f); if (Date.now() - fs.statSync(p).mtimeMs > KEEP_DONE) fs.rmSync(p, { force: true }); } } catch (e) {}
+  try {
+    const dir = path.join(DATA, "cache");
+    let files = fs.readdirSync(dir).map((f) => { const p = path.join(dir, f); const st = fs.statSync(p); return { p, at: st.mtimeMs, size: st.size }; });
+    for (const f of files) if (Date.now() - f.at > KEEP_DONE) fs.rmSync(f.p, { force: true });
+    files = files.filter((f) => Date.now() - f.at <= KEEP_DONE).sort((a, b) => a.at - b.at);
+    let total = files.reduce((n, f) => n + f.size, 0);
+    while (total > MAX_CACHE_BYTES && files.length) { const f = files.shift(); total -= f.size; fs.rmSync(f.p, { force: true }); }   // the disk cannot be filled
+    for (const d of fs.readdirSync(path.join(DATA, "work"))) { const p = path.join(DATA, "work", d); if (Date.now() - fs.statSync(p).mtimeMs > 3 * 3600e3) fs.rmSync(p, { recursive: true, force: true }); }
+  } catch (e) {}
 }, 600e3).unref();
 
 /* ---------------------------------------------------------------- HTTP */
@@ -278,7 +397,8 @@ const tokenOk = (h) => {
   return crypto.timingSafeEqual(a, b);
 };
 const send = (res, code, body) => {
-  res.writeHead(code, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" });
+  res.writeHead(code, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'", "x-frame-options": "DENY", "referrer-policy": "no-referrer" });
   res.end(JSON.stringify(body));
 };
 function readBody(req, max) {
@@ -290,11 +410,35 @@ function readBody(req, max) {
     req.on("error", () => resolve(null));
   });
 }
-const server = http.createServer(async (req, res) => {
-  const u = new URL(req.url, "http://fetcher");
-  if (!tokenOk(req.headers.authorization)) return send(res, 401, { error: "token" });
-  if (req.method === "GET" && u.pathname === "/health") return send(res, 200, { ok: true, queue: queue.length, audio: audioQueue.length + (audioRunning ? 1 : 0), model: path.basename(MODEL) });
+// wrong tokens: more than 20 a minute from one address (or 200 in all) and that address waits a minute
+const failures = new Map(); let failAll = [];
+function throttled(ip) {
+  const now = Date.now(), list = (failures.get(ip) || []).filter((t) => now - t < 60e3);
+  failAll = failAll.filter((t) => now - t < 60e3);
+  return list.length >= 20 || failAll.length >= 200;
+}
+function failed(ip) {
+  const now = Date.now(), list = (failures.get(ip) || []).filter((t) => now - t < 60e3);
+  list.push(now); failures.set(ip, list); failAll.push(now);
+  if (list.length === 1 || list.length === 20) log("wrong token from", ip, list.length === 20 ? "- throttled for a minute" : "");
+  if (failures.size > 5000) failures.clear();
+}
+const server = http.createServer({ headersTimeout: 10e3, requestTimeout: 15e3, connectionsCheckingInterval: 1000, maxHeaderSize: 16384, keepAliveTimeout: 5e3 }, (req, res) => {
+  handle(req, res).catch((e) => { log("request error:", e && e.message); try { if (!res.headersSent) send(res, 500, { error: "server" }); else res.destroy(); } catch (x) {} });
+});
+async function handle(req, res) {
+  let u;
+  try { u = new URL(req.url || "/", "http://fetcher"); } catch (e) { return send(res, 400, { error: "invalid" }); }
+  let ip = String(req.headers["cf-connecting-ip"] || req.socket.remoteAddress || "?").slice(0, 64);
+  if (ip.includes(":")) ip = ip.split(":").slice(0, 4).join(":") + "::/64";      // IPv6: one network = one address
+  if (!tokenOk(req.headers.authorization)) {
+    if (throttled(ip)) { res.setHeader("retry-after", "60"); return send(res, 429, { error: "rate" }); }
+    failed(ip);
+    return send(res, 401, { error: "token" });
+  }
+  if (req.method === "GET" && u.pathname === "/health") return send(res, 200, { ok: true, queue: queue.length, audio: audioQueue.length + (audioRunning ? 1 : 0) });
   if (req.method === "POST" && u.pathname === "/jobs") {
+    if (!/^application\/json(;|$)/i.test(req.headers["content-type"] || "")) { res.setHeader("connection", "close"); return send(res, 415, { error: "invalid" }); }
     const b = await readBody(req, 2048);
     if (!b || typeof b.url !== "string") { res.setHeader("connection", "close"); return send(res, 400, { error: "invalid" }); }
     const r = startJob(b.url, typeof b.track === "string" ? b.track : "");
@@ -303,6 +447,10 @@ const server = http.createServer(async (req, res) => {
   const m = u.pathname.match(/^\/jobs\/([0-9a-f]+)$/);
   if (req.method === "GET" && m && ID.test(m[1])) { const j = jobs.get(m[1]); return j ? send(res, 200, publicJob(j)) : send(res, 404, { error: "not_found" }); }
   send(res, 404, { error: "not_found" });
-});
-server.requestTimeout = 15e3; server.headersTimeout = 10e3;
-server.listen(PORT, HOST, () => log(`Quickscri.pt fetcher on http://${HOST}:${PORT} (model ${path.basename(MODEL)}, ${fs.existsSync(MODEL) ? "found" : "MISSING"})`));
+}
+server.maxConnections = 64; server.maxHeadersCount = 50;
+server.keepAliveTimeout = 5e3; server.maxRequestsPerSocket = 100;
+// a crash would restart the container; still, one unexpected error must not stop the service
+process.on("unhandledRejection", (e) => log("unhandled:", e && e.message));
+process.on("uncaughtException", (e) => log("uncaught:", e && e.message));
+if (env.FETCHER_NO_LISTEN !== "1") server.listen(PORT, HOST, () => log(`Quickscri.pt fetcher on http://${HOST}:${PORT} (transcription: ${ASR_URL ? "Cloudflare" : ""}${ASR_URL && fs.existsSync(MODEL) ? ", local fallback" : ""}${!ASR_URL && fs.existsSync(MODEL) ? "local Whisper" : ""}${!ASR_URL && !fs.existsSync(MODEL) ? "NONE: set ASR_URL" : ""})`));

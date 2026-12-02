@@ -27,7 +27,9 @@
   "ratelimits": [
     { "name": "RL_TRANSCRIPT", "namespace_id": "4101", "simple": { "limit": 60, "period": 60 } },
     { "name": "RL_SUMMARY", "namespace_id": "4102", "simple": { "limit": 6, "period": 60 } },
-    { "name": "RL_SUMMARY_ALL", "namespace_id": "4103", "simple": { "limit": 120, "period": 60 } }
+    { "name": "RL_SUMMARY_ALL", "namespace_id": "4103", "simple": { "limit": 120, "period": 60 } },
+    // speech recognition for the fetcher: even with its token, 30 audio pieces (5 hours of audio) a minute at most
+    { "name": "RL_ASR", "namespace_id": "4104", "simple": { "limit": 30, "period": 60 } }
   ],
   "observability": { "enabled": false }
 }

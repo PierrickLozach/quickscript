@@ -3,3 +3,6 @@ site/public/
 .wrangler/
 .DS_Store
 __pycache__/
+tools/fetcher/fetcher.env
+tools/fetcher/data/
+tools/fetcher/tunnel.env
