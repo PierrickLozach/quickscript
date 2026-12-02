@@ -11,7 +11,8 @@
 import { parseId, YTError, ID } from "./youtube.js";
 import { transcript, TRACK } from "./sources.js";
 import { platformOf } from "./platforms.js";
-import { summarise, LANG_NAMES, MODEL, PROMPT_VERSION } from "./summary.js";
+import { summarise, LANG_NAMES, PROMPT_VERSION, summaryModel } from "./summary.js";
+import { awsReady, discovery, publicJwk, voxtralText } from "./aws.js";
 
 const SITES = ["https://quickscri.pt", "https://www.quickscri.pt", "https://quickscript.pierrick35.workers.dev"];
 const LOCAL = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/;
@@ -97,7 +98,7 @@ async function apiSummary(req, env, ctx) {
   const out = String(b.out || "");
   const video = videoOf(String(b.v || ""), String(b.url || "").slice(0, 600), String(b.track || ""), "en");
   if (!video || !LANGS.includes(out)) return fail("invalid", 400);
-  const c = cache(), key = cacheKey("s", MODEL, PROMPT_VERSION, videoKey(video), video.track || "-", out);
+  const c = cache(), key = cacheKey("s", summaryModel(env), PROMPT_VERSION, videoKey(video), video.track || "-", out);
   if (c) {
     const hit = await c.match(key).catch(() => null);
     if (hit) return new Response(hit.body, { headers: { ...HEADERS, "content-type": "text/plain; charset=utf-8", "cache-control": "no-store",
@@ -108,7 +109,7 @@ async function apiSummary(req, env, ctx) {
   let v;
   try { v = await cachedTranscript(env, video, ctx); } catch (e) { return ytFail(e); }
   if (v.pending) return fail("not_ready", 409);
-  if (!env.AI) return fail("ai_busy", 503);
+  if (!env.AI && !awsReady(env)) return fail("ai_busy", 503);
   let s;
   try { s = await summarise(env, v, out); }
   catch (e) {
@@ -141,16 +142,31 @@ async function sameSecret(a, b) {
   let d = 0; for (let i = 0; i < u.length; i++) d |= u[i] ^ v[i];
   return d === 0;
 }
+const MAX_VOXTRAL_BYTES = 2 * 1024 * 1024;           // one piece of about 30 s (120 KB at 32 kb/s)
+const VOXTRAL_MODEL = "mistral.voxtral-small-24b-2507";
 async function apiAsr(req, url, env) {
   if (req.method !== "POST") return fail("method", 405);
   const m = /^Bearer (.{32,200})$/.exec(req.headers.get("authorization") || "");
   if (!m || !env.FETCHER_TOKEN || !(await sameSecret(m[1], env.FETCHER_TOKEN))) return fail("token", 401);
-  if (await tooFast(env.RL_ASR, "fetcher")) return fail("rate", 429);
+  const engine = url.searchParams.get("engine") || "whisper";
+  if (engine !== "whisper" && engine !== "voxtral") return fail("invalid", 400);
+  // even with the token: Whisper 30 ten-minute pieces a minute, Voxtral 120 thirty-second pieces a minute
+  if (await tooFast(engine === "voxtral" ? env.RL_ASR_VOX : env.RL_ASR, "fetcher")) return fail("rate", 429);
   if (!/^audio\/mpeg$/i.test(req.headers.get("content-type") || "")) return fail("invalid", 415);
   const len = +(req.headers.get("content-length") || 0);
-  if (!len || len > MAX_ASR_BYTES || !req.body) return fail("too_large", 413);
+  if (!len || len > (engine === "voxtral" ? MAX_VOXTRAL_BYTES : MAX_ASR_BYTES) || !req.body) return fail("too_large", 413);
   const lang = url.searchParams.get("lang") || "";
   if (lang && !/^[a-z]{2,3}$/.test(lang)) return fail("invalid", 400);
+  if (engine === "voxtral") {
+    if (!awsReady(env)) return fail("ai_busy", 503);
+    const audio = await req.arrayBuffer();
+    if (audio.byteLength > MAX_VOXTRAL_BYTES) return fail("too_large", 413);
+    let text;
+    try { text = await voxtralText(env, env.BEDROCK_ASR_MODEL || VOXTRAL_MODEL, audio, lang); }
+    catch (e) { console.log("Voxtral failed:", String((e && e.message) || e).slice(0, 300)); return fail("ai_busy", 503); }
+    // no timestamps from Voxtral: the whole piece starts at its own beginning
+    return json({ lang: "", segments: text ? [[0, text]] : [] });
+  }
   if (!env.AI) return fail("ai_busy", 503);
   let r;
   try { r = await env.AI.run(ASR_MODEL, { audio: { body: req.body, contentType: "audio/mpeg" }, vad_filter: true, ...(lang ? { language: lang } : {}) }); }
@@ -161,6 +177,13 @@ async function apiAsr(req, url, env) {
     if (text && segments.length < 5000) segments.push([Math.max(0, Math.round((+s.start || 0) * 1000)), text]);
   }
   return json({ lang: String((r && r.transcription_info && r.transcription_info.language) || "").slice(0, 16), segments });
+}
+
+/** The Worker as its own OpenID Connect issuer, for AWS STS (aws.js): public keys only. */
+function oidc(url, env) {
+  if (!env.AWS_OIDC_PUBLIC_JWK || !env.AWS_OIDC_ISSUER) return fail("not_found", 404);
+  const body = url.pathname === "/.well-known/jwks.json" ? { keys: [publicJwk(env)] } : discovery(env);
+  return new Response(JSON.stringify(body), { headers: { ...HEADERS, "content-type": "application/json", "cache-control": "public, max-age=300" } });
 }
 
 /** youtube.com/watch?v=X with the site's address instead: open the video here. */
@@ -179,6 +202,7 @@ export default {
     if (url.pathname === "/api/transcript") return apiTranscript(req, url, env, ctx);
     if (url.pathname === "/api/summary") return apiSummary(req, env, ctx);
     if (url.pathname === "/api/asr") return apiAsr(req, url, env);
+    if (url.pathname === "/.well-known/openid-configuration" || url.pathname === "/.well-known/jwks.json") return oidc(url, env);
     if (url.pathname.startsWith("/api/")) return fail("not_found", 404);
     if (url.pathname === "/watch" || /^\/(shorts|live|embed|v)\/[A-Za-z0-9_-]{11}\/?$/.test(url.pathname)) return shortcut(url);
     return env.ASSETS.fetch(req);

@@ -5,6 +5,8 @@ import { parseVtt, invidiousTracks, instanceOk, pickInstances, fetcherBase, chec
 import { platformOf, linkAt, PLATFORMS } from "../site/src/platforms.js";
 import { parseJson3, parseCues, parseWhisper, cleanSpeech } from "../tools/fetcher/subs.mjs";
 import fs from "node:fs";
+import { sign, eventFrames, publicJwk, discovery, identityToken, awsReady } from "../site/src/aws.js";
+import { generateKeyPairSync, createPublicKey, verify as rsaVerify } from "node:crypto";
 let failed = 0, n = 0;
 const ok = (c, m) => { n++; if (!c) { failed++; console.log("FAIL " + m); } else console.log("ok   " + m); };
 
@@ -113,6 +115,55 @@ ok(parseWhisper(JSON.stringify({ result: { language: "en" }, transcription: [{ o
 ok(JSON.stringify(cleanSpeech([[600000, " Hello  &amp; welcome "], [0, "[Music]"], [10, "First."], [10, "First."]])) === JSON.stringify([[10, "First."], [600000, "Hello & welcome"]]), "Cloudflare Whisper lines: cleaned, ordered, duplicates dropped");
 ok(cleanSpeech([[0, "Thank you."], [5000, "Thanks for watching!"]]).length === 0, "Cloudflare Whisper: only filler heard = no speech");
 ok(parseWhisper("not json").segments.length === 0 && parseJson3("{bad").length === 0, "broken files give nothing");
+
+// ---- AWS: SigV4 against AWS's own test suite vector (get-vanilla)
+{
+  const h = await sign({ method: "GET", url: "https://example.amazonaws.com/", region: "us-east-1", service: "service",
+    creds: { id: "AKIDEXAMPLE", secret: "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY" }, now: new Date("2015-08-30T12:36:00Z") });
+  ok(h.authorization === "AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/20150830/us-east-1/service/aws4_request, SignedHeaders=host;x-amz-date, Signature=5fa00fa31553b73ebf1942676e86291e8372ff2a2260956d9b8aae1d763fbf31", "SigV4: AWS test vector get-vanilla");
+  const q = await sign({ method: "GET", url: "https://example.amazonaws.com/?Param2=value2&Param1=value1", region: "us-east-1", service: "service",
+    creds: { id: "AKIDEXAMPLE", secret: "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY" }, now: new Date("2015-08-30T12:36:00Z") });
+  ok(q.authorization.endsWith("Signature=b97d918cfa904a5beff61c982a1b6f458b799221646efd99d3219ec94cdf2500"), "SigV4: AWS test vector get-vanilla-query-order-key-case");
+  const t = await sign({ method: "POST", url: "https://bedrock-runtime.us-west-2.amazonaws.com/model/a%3Ab/invoke", body: "{}", region: "us-west-2", service: "bedrock",
+    creds: { id: "A", secret: "S", token: "TOKEN" }, headers: { "Content-Type": "application/json" }, now: new Date("2026-12-01T00:00:00Z") });
+  ok(t["x-amz-security-token"] === "TOKEN" && /SignedHeaders=content-type;host;x-amz-date;x-amz-security-token,/.test(t.authorization), "SigV4: session token signed");
+}
+// ---- AWS: binary event stream (frames split anywhere, exceptions, bad frames)
+{
+  const frame = (headers, payload) => {
+    const hb = []; for (const [k, v] of Object.entries(headers)) { const kb = Buffer.from(k), vb = Buffer.from(v); hb.push(Buffer.from([kb.length]), kb, Buffer.from([7]), Buffer.from([vb.length >> 8, vb.length & 255]), vb); }
+    const H = Buffer.concat(hb), P = Buffer.from(JSON.stringify(payload)), total = 12 + H.length + P.length + 4;
+    const pre = Buffer.alloc(12); pre.writeUInt32BE(total, 0); pre.writeUInt32BE(H.length, 4);
+    return Buffer.concat([pre, H, P, Buffer.alloc(4)]);
+  };
+  const all = Buffer.concat([frame({ ":message-type": "event", ":event-type": "contentBlockDelta" }, { delta: { text: "Hel" } }),
+                             frame({ ":message-type": "event", ":event-type": "contentBlockDelta" }, { delta: { text: "lo" } }),
+                             frame({ ":message-type": "event", ":event-type": "messageStop" }, { stopReason: "end_turn" })]);
+  const got = [];
+  const ws = eventFrames(); const w = ws.writable.getWriter(); const rd = ws.readable.getReader();
+  (async () => { for (let i = 0; i < all.length; i += 7) await w.write(new Uint8Array(all.subarray(i, i + 7))); await w.close(); })();
+  for (;;) { const { done, value } = await rd.read(); if (done) break; got.push(value); }
+  ok(got.length === 3 && got[0].payload.delta.text === "Hel" && got[1].headers[":event-type"] === "contentBlockDelta" && got[2].headers[":event-type"] === "messageStop", "event stream: frames rebuilt from 7-byte pieces");
+  let bad = false;
+  try { const ws2 = eventFrames(); const w2 = ws2.writable.getWriter(); const r2 = ws2.readable.getReader(); const huge = Buffer.alloc(12); huge.writeUInt32BE(50 * 1024 * 1024, 0);
+    w2.write(new Uint8Array(huge)).catch(() => {}); await r2.read(); } catch (e) { bad = /bad frame/.test(e.message); }
+  ok(bad, "event stream: a 50 MB frame header is refused");
+}
+// ---- AWS: the Worker's identity token (RS256, 5 minutes, fixed subject and audience), public keys only
+{
+  const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const pub = publicKey.export({ format: "jwk" });
+  const env = { AWS_OIDC_KEY: JSON.stringify(privateKey.export({ format: "jwk" })), AWS_OIDC_PUBLIC_JWK: JSON.stringify({ ...privateKey.export({ format: "jwk" }), kid: "k1" }),
+                AWS_ROLE_ARN: "arn:aws:iam::1:role/r", AWS_OIDC_ISSUER: "https://issuer.example" };
+  const jwk = publicJwk(env);
+  ok(!("d" in jwk) && !("p" in jwk) && !("q" in jwk) && jwk.n === pub.n && jwk.kid === "k1", "JWKS: only the public parts, even if the variable held the private key");
+  ok(discovery(env).jwks_uri === "https://issuer.example/.well-known/jwks.json" && awsReady(env) && !awsReady({}), "OIDC discovery document; Bedrock off when not configured");
+  const tok = await identityToken(env, Date.parse("2026-12-01T10:00:00Z"));
+  const [h, b, sgn] = tok.split(".");
+  const claims = JSON.parse(Buffer.from(b, "base64url"));
+  ok(JSON.parse(Buffer.from(h, "base64url")).alg === "RS256" && claims.iss === "https://issuer.example" && claims.sub === "quickscript-worker" && claims.aud === "sts.amazonaws.com" && claims.exp - claims.iat === 300, "token: claims and 5-minute life");
+  ok(rsaVerify("RSA-SHA256", Buffer.from(h + "." + b), createPublicKey({ key: pub, format: "jwk" }), Buffer.from(sgn, "base64url")), "token: signature verifies with the published key");
+}
 
 console.log(failed ? `${failed}/${n} FAILED` : `all ${n} unit tests passed`);
 process.exit(failed ? 1 : 0);

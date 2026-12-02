@@ -12,15 +12,26 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/watch", "/shorts/*", "/live/*", "/embed/*", "/v/*"],
+    "run_worker_first": ["/api/*", "/watch", "/shorts/*", "/live/*", "/embed/*", "/v/*", "/.well-known/openid-configuration", "/.well-known/jwks.json"],
     "not_found_handling": "404-page",
     "html_handling": "auto-trailing-slash"
   },
-  // Workers AI (the summaries): Cloudflare's own models, nothing sent to another company
+  // Workers AI: speech recognition (Whisper), and the summaries' backup when Bedrock fails
   "ai": { "binding": "AI" },
   // where transcripts come from, in order (src/sources.js). The fetcher is used once FETCHER_URL and
   // FETCHER_TOKEN are set as secrets (tools/fetcher/README.md).
-  "vars": { "SOURCES": "fetcher,youtube,invidious" },
+  // Amazon Bedrock (src/aws.js): summaries (Claude Haiku) and, when Whisper's daily allowance is spent,
+  // speech recognition (Voxtral). No AWS key: the Worker signs its own identity token (private key in
+  // the secret AWS_OIDC_KEY; public key below) and STS gives it 15-minute credentials of the role.
+  "vars": {
+    "SOURCES": "fetcher,youtube,invidious",
+    "AWS_REGION": "us-west-2",
+    "AWS_OIDC_ISSUER": "https://quickscript.pierrick35.workers.dev",
+    "AWS_ROLE_ARN": "arn:aws:iam::<ACCOUNT_ID>:role/quickscript-bedrock",
+    "BEDROCK_SUMMARY_MODEL": "us.anthropic.claude-haiku-5-5",
+    "BEDROCK_ASR_MODEL": "mistral.voxtral-small-24b-2507",
+    "AWS_OIDC_PUBLIC_JWK": "{\"kty\":\"RSA\",\"n\":\"orrnSB2LAxzCPzd-ezjTHrTi8fMMTY-9EfbEGplZs5CVz-uOGl5bRblOEbbcwgtZ_0Emajn7keRpd-xMB9GvlK9txGupW6_BYPAIB6g3fAtLWhasFn0JtBIKH38ljXrpsLdjaZ0Dzn0LNQoTuu3AOM-PhEM2QRQhvqqDIcviu8SeWt1wYanGwlZbB6OJQ2AqoLIAttMxKBgdkJViHt5ovrnoMmaVlT-qqlDv3g7mi_hlCIY4SsyO20ST4_6P8aZYJt0Prq7vTqF2ekQhB1fgp7RYUDoLCIBxcthW_6-kjHr67R1JPbPPF1kJ854nFZS4f4PARAFbvpkkAOnDBTeZfw\",\"e\":\"AQAB\",\"kid\":\"Jss2ZOec7NzHHMRv\"}"
+  },
   // per visitor (IP): 60 transcript requests (the page asks again every 2.5 s while a video is
   // transcribed) and 6 summaries a minute; and at most 120 new summaries a minute
   // for the whole site (OWASP A06, LLM10)
@@ -29,7 +40,9 @@
     { "name": "RL_SUMMARY", "namespace_id": "4102", "simple": { "limit": 6, "period": 60 } },
     { "name": "RL_SUMMARY_ALL", "namespace_id": "4103", "simple": { "limit": 120, "period": 60 } },
     // speech recognition for the fetcher: even with its token, 30 audio pieces (5 hours of audio) a minute at most
-    { "name": "RL_ASR", "namespace_id": "4104", "simple": { "limit": 30, "period": 60 } }
+    { "name": "RL_ASR", "namespace_id": "4104", "simple": { "limit": 30, "period": 60 } },
+    // Voxtral (Bedrock) pieces are 30 s: 120 a minute, an hour of audio
+    { "name": "RL_ASR_VOX", "namespace_id": "4105", "simple": { "limit": 120, "period": 60 } }
   ],
   "observability": { "enabled": false }
 }

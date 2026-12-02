@@ -194,8 +194,13 @@ async function inside() {
   // one (1.1.1.1) always answers on 443 and nothing listens on 443 inside the gate, so each try has one
   // meaning: 200 = the gate connected to the public address it checked, 403 = it saw 127.0.0.1 and
   // refused; 502 = it tried an address that refused, i.e. it resolved again and went to 127.0.0.1.
+  // (the answers alternate per DNS query; resolvers may reuse an answer for a moment, so the tries are
+  // spaced out, and continue until the 127.0.0.1 answer has been seen at least twice)
   const tries = [];
-  for (let i = 0; i < 8; i++) tries.push(await connectProxy("make-1.1.1.1-rebind-127.0.0.1-rr.1u.ms:443"));
+  for (let i = 0; i < 24 && tries.filter((c) => c === 403).length < 2; i++) {
+    tries.push(await connectProxy("make-1.1.1.1-rebind-127.0.0.1-rr.1u.ms:443"));
+    await new Promise((r) => setTimeout(r, 1500));
+  }
   ok(tries.every((c) => c === 200 || c === 403) && tries.includes(403),
     "DNS rebinding (public then 127.0.0.1): the gate only ever connects to the address it checked (" + tries.join(",") + ")");
   ok((await connectProxy("make-<NAS_IP>-rr.1u.ms:443")) !== 200, "a public name pointing at the NAS is refused");

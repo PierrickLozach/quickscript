@@ -164,9 +164,9 @@ for (const [label, launch] of Object.entries(engines)) {
   ok(new URL(page.url()).searchParams.get("url") === "https://player.vimeo.com/video/76979871", "address shows ?url=<the video> (shareable)");
   ok(calls.some((c) => c.includes('"url":"https://player.vimeo.com/video/76979871"')), "summary asked with the link");
   ok(await page.locator("#player a.facade.other img").count() === 1 && (await page.textContent("#player")).includes("Vimeo"), "other site: its picture and an Open on Vimeo link, no embedded player");
-  ok((await page.textContent("#sumNote")).includes("Whisper"), "summary says the transcript was made from the audio");
+  ok((await page.textContent("#sumNote")).includes("made from its audio"), "summary says the transcript was made from the audio");
   await page.click("#tabTr");
-  ok((await page.textContent("#tr .note")).includes("Whisper"), "transcript says it was made from the audio");
+  ok((await page.textContent("#tr .note")).includes("made from its audio"), "transcript says it was made from the audio");
   const [popup] = await Promise.all([page.waitForEvent("popup"), page.locator("#tr .ts").nth(1).click()]);
   ok(popup.url().startsWith("https://player.vimeo.com/video/76979871#t=65s"), "timestamp opens Vimeo at that moment: " + popup.url());
   await popup.close();

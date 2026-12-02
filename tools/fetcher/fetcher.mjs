@@ -275,10 +275,12 @@ async function chunks(dir, input) {
   if (c.code !== 0) return null;
   return fs.readdirSync(dir).filter((f) => /^c\d{3}\.mp3$/.test(f)).sort();
 }
-/** One piece transcribed by the Worker: { lang, segs: [[ms, text]] } (times from the piece's start). */
-async function asrPiece(file, lang) {
+/** One piece transcribed by the Worker: { lang, segs: [[ms, text]] } (times from the piece's start).
+ * engine "whisper" (Workers AI, 10-minute pieces, timestamps) or "voxtral" (Bedrock, 30-second pieces, text only). */
+async function asrPiece(file, lang, engine = "whisper") {
   const buf = fs.readFileSync(file);
   const u = new URL(ASR_URL); if (lang && lang !== "auto") u.searchParams.set("lang", lang);
+  if (engine !== "whisper") u.searchParams.set("engine", engine);
   for (let attempt = 0; attempt < 3; attempt++) {
     let r;
     try { r = await fetch(u, { method: "POST", body: buf, headers: { authorization: `Bearer ${TOKEN}`, "content-type": "audio/mpeg" }, signal: AbortSignal.timeout(180e3) }); }
@@ -286,24 +288,61 @@ async function asrPiece(file, lang) {
     const j = await r.json().catch(() => ({}));
     if (r.ok && Array.isArray(j.segments)) return { lang: String(j.lang || "").slice(0, 16), segs: j.segments };
     if (r.status === 503 && j.error === "ai_quota") throw Object.assign(new Error("quota"), { quota: true });
-    if (r.status >= 500 && attempt < 2) { await new Promise((res) => setTimeout(res, 2000 * (attempt + 1))); continue; }
-    throw new Error("asr " + r.status + " " + (j.error || ""));
+    if ((r.status >= 500 || r.status === 429) && attempt < 2) { await new Promise((res) => setTimeout(res, (r.status === 429 ? 15000 : 2000) * (attempt + 1))); continue; }
+    throw Object.assign(new Error("asr " + r.status + " " + (j.error || "")), { busy: r.status >= 500 });
   }
+}
+/** A 10-minute piece through Voxtral: cut (without re-encoding) into 30-second pieces, 4 at a time. */
+const VOX_SECONDS = 30;
+async function voxtralPiece(dir, file, base, lang) {
+  const sub = fs.mkdtempSync(path.join(dir, "v-"));
+  try {
+    const c = await run(BIN.ffmpeg, ["-nostdin", "-loglevel", "error", "-y", "-protocol_whitelist", "file", "-f", "mp3", "-i", file,
+      "-c", "copy", "-f", "segment", "-segment_time", String(VOX_SECONDS), "-reset_timestamps", "1", path.join(sub, "s%03d.mp3")], { timeout: 5 * 60e3 });
+    if (c.code !== 0) throw new Error("cannot cut the audio");
+    const parts = fs.readdirSync(sub).filter((f) => /^s\d{3}\.mp3$/.test(f)).sort();
+    const out = new Array(parts.length);
+    let next = 0;
+    await Promise.all([0, 1, 2, 3].map(async () => {
+      while (next < parts.length) {
+        const k = next++;
+        const r = await asrPiece(path.join(sub, parts[k]), lang, "voxtral");
+        out[k] = r.segs.map(([ms, text]) => [base + k * VOX_SECONDS * 1000 + ms, text]);
+      }
+    }));
+    return out.flat();
+  } finally { fs.rmSync(sub, { recursive: true, force: true }); }
 }
 async function transcribeRemote(j, dir, input, lang) {
   const pieces = await chunks(dir, input);
   if (!pieces || !pieces.length) throw new Error("no audio");
   const all = []; let found = lang !== "auto" ? lang : "";
+  let engine = "whisper";
   const start = Date.now();
   for (let i = 0; i < pieces.length; i++) {
-    const r = await asrPiece(path.join(dir, pieces[i]), found || lang);
-    if (!found && r.lang) found = r.lang;          // the same language for every piece of one video
-    for (const [ms, text] of r.segs) all.push([ms + i * CHUNK_SECONDS * 1000, text]);
+    const file = path.join(dir, pieces[i]), base = i * CHUNK_SECONDS * 1000;
+    if (engine === "whisper") {
+      try {
+        const r = await asrPiece(file, found || lang);
+        if (!found && r.lang) found = r.lang;          // the same language for every piece of one video
+        for (const [ms, text] of r.segs) all.push([ms + base, text]);
+      } catch (e) {
+        // Whisper's free daily allowance is spent (or it is down): Bedrock's Voxtral for the rest of the video
+        if (!e.quota && !e.busy) throw e;
+        log("job", j.id, "Whisper unavailable (" + (e.quota ? "daily allowance spent" : "busy") + "): Voxtral on Bedrock for the rest");
+        engine = "voxtral";
+      }
+    }
+    if (engine === "voxtral") {
+      // the language Whisper found, the one asked for, or the video's own (from the site): Voxtral is told it
+      if (!found) { const v = String(j.meta.language || "").toLowerCase().split("-")[0]; if (/^[a-z]{2,3}$/.test(v)) found = v; }
+      all.push(...await voxtralPiece(dir, file, base, found));
+    }
     j.progress = Math.min(0.99, (i + 1) / pieces.length);
     j.eta = start + (Date.now() - start) / j.progress;
-    fs.rmSync(path.join(dir, pieces[i]), { force: true });
+    fs.rmSync(file, { force: true });
   }
-  return { lang: found, segments: cleanSpeech(all) };
+  return { lang: found, segments: cleanSpeech(all), engine };
 }
 async function transcribeLocal(j, dir, input, lang, seconds) {
   if (!fs.existsSync(MODEL)) throw new Error("no local model");
@@ -338,7 +377,7 @@ async function transcribe(j) {
     const start = Date.now();
     let out = null, how = "";
     if (ASR_URL) {
-      try { out = await transcribeRemote(j, dir, input, lang); how = "Cloudflare"; }
+      try { out = await transcribeRemote(j, dir, input, lang); how = out.engine === "voxtral" ? "Bedrock Voxtral" : "Cloudflare Whisper"; }
       catch (e) { log("job", j.id, "Cloudflare transcription failed:", e.message, fs.existsSync(MODEL) ? "- local fallback" : ""); if (e.quota && !fs.existsSync(MODEL)) return fail(j, "ai_quota"); }
     }
     if (!out) {
