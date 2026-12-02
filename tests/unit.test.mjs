@@ -3,7 +3,7 @@ import { parseId, checkedCaptionUrl, defaultTrack, YTError } from "../site/src/y
 import { compact, messages, textStream, MAX_CHARS, stamp } from "../site/src/summary.js";
 import { parseVtt, invidiousTracks, instanceOk, pickInstances, fetcherBase, checkedResult, TRACK } from "../site/src/sources.js";
 import { platformOf, linkAt, PLATFORMS } from "../site/src/platforms.js";
-import { parseJson3, parseCues, parseWhisper } from "../tools/fetcher/subs.mjs";
+import { parseJson3, parseCues, parseWhisper, cleanSpeech } from "../tools/fetcher/subs.mjs";
 import fs from "node:fs";
 let failed = 0, n = 0;
 const ok = (c, m) => { n++; if (!c) { failed++; console.log("FAIL " + m); } else console.log("ok   " + m); };
@@ -95,7 +95,7 @@ for (const [u, key, out] of [["https://vimeo.com/76979871", "vimeo", "https://pl
   const p = platformOf(u); ok(p && p.key === key && p.url === out, `platform ${u} -> ${p && p.key} ${p && p.url}`);
 }
 for (const u of ["https://evil.example/video", "https://vimeo.com.evil.example/1", "https://evilvimeo.com/1", "ftp://vimeo.com/1", "https://u:p@vimeo.com/1", "https://vimeo.com:8443/1",
-  "javascript:alert(1)", "file:///etc/passwd", "https://127.0.0.1/x", "https://" + "a".repeat(700) + ".vimeo.com/", ""]) ok(platformOf(u) === null, "platform refused: " + u.slice(0, 50));
+  "javascript:alert(1)", "file:///etc/passwd", "https://127.0.0.1/x", "https://vimeo.com/1\r\nX: 1", "https://vimeo.com/1\tx", "https://vimeo.com/ 1", "https://vim\u0000eo.com/1", "https://" + "a".repeat(700) + ".vimeo.com/", ""]) ok(platformOf(u) === null, "platform refused: " + u.slice(0, 50));
 ok(linkAt("vimeo", "https://player.vimeo.com/video/1", 65) === "https://player.vimeo.com/video/1#t=65s" && linkAt("dailymotion", "https://www.dailymotion.com/video/x", 9) === "https://www.dailymotion.com/video/x?start=9"
   && linkAt("twitch", "https://www.twitch.tv/videos/1", 3723) === "https://www.twitch.tv/videos/1?t=1h2m3s" && linkAt("tiktok", "https://www.tiktok.com/@a/video/1", 9) === "https://www.tiktok.com/@a/video/1", "links at a moment");
 ok(new Set(PLATFORMS.map((p) => p.key)).size === PLATFORMS.length, "platform keys unique");
@@ -110,6 +110,8 @@ ok(JSON.stringify(parseCues(rolling)) === JSON.stringify([[400, "Hi everyone, I'
 const wh = parseWhisper(JSON.stringify({ result: { language: "fr" }, transcription: [{ offsets: { from: 0 }, text: " [Musique]" }, { offsets: { from: 1200 }, text: " Bonjour à tous." }, { offsets: { from: 3000 }, text: "*applause*" }] }));
 ok(wh.lang === "fr" && JSON.stringify(wh.segments) === JSON.stringify([[1200, "Bonjour à tous."]]), "Whisper output: music and applause markers dropped");
 ok(parseWhisper(JSON.stringify({ result: { language: "en" }, transcription: [{ offsets: { from: 0 }, text: " Thank you." }, { offsets: { from: 9000 }, text: " Thank you." }] })).segments.length === 0, "Whisper: only 'Thank you.' heard over music = no speech");
+ok(JSON.stringify(cleanSpeech([[600000, " Hello  &amp; welcome "], [0, "[Music]"], [10, "First."], [10, "First."]])) === JSON.stringify([[10, "First."], [600000, "Hello & welcome"]]), "Cloudflare Whisper lines: cleaned, ordered, duplicates dropped");
+ok(cleanSpeech([[0, "Thank you."], [5000, "Thanks for watching!"]]).length === 0, "Cloudflare Whisper: only filler heard = no speech");
 ok(parseWhisper("not json").segments.length === 0 && parseJson3("{bad").length === 0, "broken files give nothing");
 
 console.log(failed ? `${failed}/${n} FAILED` : `all ${n} unit tests passed`);

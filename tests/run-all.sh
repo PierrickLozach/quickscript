@@ -18,3 +18,4 @@ echo "== phone width, 12 languages"; node tests/pw/overflow.mjs | tail -1
 # the API test last: it uses up the per-visitor limits for a minute
 echo "== API"; node tests/api.test.mjs | tail -1
 pkill -f "wrangler dev --port 8788" 2>/dev/null || true
+echo "== NAS stack attacks (Docker: config, outside, inside, tampering)"; if docker info >/dev/null 2>&1; then node tests/nas-attack.mjs | tail -1; else echo "skipped: Docker is not running"; fi

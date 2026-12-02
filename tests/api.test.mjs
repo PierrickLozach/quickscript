@@ -31,6 +31,13 @@ r = await get("/api/transcript?url=" + encodeURIComponent("https://vimeo.com/" +
 ok(r.status === 400, "link over 600 characters refused");
 r = await post({ url: "https://evil.example/video", out: "en" });
 ok(r.status === 400, "summary: link of an unlisted site refused");
+// speech recognition: only for the fetcher (its token), never for a visitor or another site
+r = await fetch(SITE + "/api/asr", { method: "POST", headers: { "content-type": "audio/mpeg" }, body: new Uint8Array(1000) });
+ok(r.status === 401, "asr without the fetcher's token refused (401)");
+r = await fetch(SITE + "/api/asr", { method: "POST", headers: { "content-type": "audio/mpeg", origin: SITE, authorization: "Bearer " + "x".repeat(64) }, body: new Uint8Array(1000) });
+ok(r.status === 401, "asr from the site's own page with a made-up token refused (401)");
+r = await fetch(SITE + "/api/asr");
+ok(r.status === 405, "asr: GET refused");
 r = await get("/api/transcript?v=dQw4w9WgXcQ&track=" + encodeURIComponent("https://evil.example/"));
 ok(r.status === 400, "transcript: track that is not a track key refused");
 r = await fetch(SITE + "/api/transcript?v=dQw4w9WgXcQ", { method: "POST", headers: SAME });

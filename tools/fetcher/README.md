@@ -10,51 +10,66 @@ For each link it:
    `platforms.mjs`; that file is a copy of `site/src/platforms.js`, and the build checks they match);
 2. uses the video's own subtitles when there are some (typed first, else automatic ones in the
    original language);
-3. otherwise downloads the audio and transcribes it with [whisper.cpp](https://github.com/ggml-org/whisper.cpp)
-   (large-v3-turbo model, plus Silero voice detection so it does not invent words over music or
-   silence), then deletes the audio.
+3. otherwise downloads the audio and has it transcribed by Whisper large-v3-turbo on Cloudflare
+   Workers AI, through the site's Worker (or on the machine with [whisper.cpp](https://github.com/ggml-org/whisper.cpp)
+   when `ASR_URL` is not set and a model is present: the Mac), then deletes the audio.
 
-On an Apple M5 Pro: subtitles in about 3 s; 20 minutes of speech transcribed in about 27 s (plus
-the audio download). Results are kept 7 days in `~/.quickscript/cache`.
+Subtitles in about 3-5 s. Results are kept 7 days in the data folder.
 
-## Running now (this Mac)
+## How it runs (since 02/12/2026): on the Synology NAS, hardened
 
-Two launchd services start at login and restart if they stop:
+Three containers (`compose.yaml`), project **quickscript** in Container Manager, folder
+`Documents/Pierrick/Docker/quickscript-fetcher` (synced from this Mac by Synology Drive):
 
-| Service | What | Log |
-|---|---|---|
-| `ch.quicktou.quickscript.fetcher` | `~/.quickscript/run-fetcher.sh` → `node fetcher.mjs` on 127.0.0.1:8790 | `~/.quickscript/logs/fetcher.log` |
-| `ch.quicktou.quickscript.tunnel` | `cloudflared tunnel run` (tunnel `quickscript-fetcher`, `https://qs-fetcher.quicktou.ch`) | `~/.quickscript/logs/tunnel.log` |
+```
+  internet ── egress ──┐            egress: the only way out (public addresses, https 443 / http 80)
+  Cloudflare ── tunnel ─┤ "inside":  internal network, no gateway: no LAN, no internet, no NAS
+               fetcher ─┘            fetcher: no published port
+```
 
-- Token: `~/.quickscript/fetcher.env` (mode 0600), also in the Worker's secrets `FETCHER_TOKEN` and `FETCHER_URL`.
-- Check: `. ~/.quickscript/fetcher.env; curl -H "Authorization: Bearer $FETCHER_TOKEN" https://qs-fetcher.quicktou.ch/health`
-- Stop: `launchctl bootout gui/$(id -u)/ch.quicktou.quickscript.fetcher` (and `.tunnel`).
-- Start again: `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/ch.quicktou.quickscript.fetcher.plist` (and `.tunnel`).
-- Update the tools when a site changes: `brew upgrade yt-dlp` (then restart the fetcher).
+- **fetcher** (`Dockerfile`): node, ffmpeg, deno, and yt-dlp installed at start only when signed by
+  its maintainers (`update-ytdlp.sh`, then once a day). Videos without subtitles: the audio is cut
+  into 10-minute MP3 pieces and transcribed by the site's Worker (`/api/asr`, Whisper on Cloudflare
+  Workers AI), so the NAS does almost no work.
+- **egress** (`egress.mjs`, same image): an https proxy that refuses every private, local or
+  reserved address and every port but 443/80. The fetcher's only way to the internet.
+- **tunnel**: `cloudflare/cloudflared`, pinned by digest, tunnel `quickscript-fetcher` →
+  `https://qs-fetcher.quicktou.ch`.
 
-While the Mac sleeps or is offline, YouTube links fall back to public Invidious servers (unreliable)
-and other sites say the transcript server is unreachable.
+Every container: read-only, no capability, no privilege gain, non-root, resource limits, rotated
+logs. Details and the attack suite: `../../SECURITY.md` ("The NAS stack").
 
-## Moving it to an always-on machine (Synology NAS)
+### Secrets (never in the synced folder, never in git)
 
-1. On the NAS (Container Manager, or `docker` over SSH), from this folder:
-   ```sh
-   docker build -t quickscript-fetcher .
-   docker run -d --name quickscript-fetcher --restart unless-stopped \
-     -e FETCHER_TOKEN=<the token from ~/.quickscript/fetcher.env> \
-     -v /volume1/docker/quickscript:/data quickscript-fetcher
-   ```
-   The first start downloads the Whisper model (550 MB) into the volume and checks its SHA-256.
-   Tested on 01/12/2026 in Docker on the Mac (CPU only, no Metal): subtitles as fast as natively;
-   audio transcription much slower (10 s of audio in 34 s, model loading included). On a NAS
-   processor expect slower still: fine for subtitles, slow for long videos without subtitles.
-2. Tunnel: on the Mac, `cloudflared tunnel token quickscript-fetcher` prints a token. On the NAS:
-   ```sh
-   docker run -d --name quickscript-tunnel --restart unless-stopped --network container:quickscript-fetcher \
-     cloudflare/cloudflared:latest tunnel --no-autoupdate run --token <that token> --url http://127.0.0.1:8790
-   ```
-   (`--url` sends every request to the fetcher.) Same tunnel, same address: the Worker needs no change.
-3. Stop the two services on the Mac (see above), or both machines will answer for the same tunnel.
+In `/volume1/docker/quickscript-secrets/` on the NAS (the `docker` share: administrators only); the
+project's `.env` only says where (`QS_SECRETS=/volume1/docker/quickscript-secrets`):
+```
+fetcher.env   FETCHER_TOKEN=<64 hex, the same as the Worker secret FETCHER_TOKEN>
+              ASR_URL=https://quickscript.pierrick35.workers.dev/api/asr
+tunnel.env    TUNNEL_TOKEN=<cloudflared tunnel token quickscript-fetcher>
+```
+The Mac keeps a copy of the fetcher's key in `~/.quickscript/fetcher.env` (0600).
+
+**Rotating the key:** `openssl rand -hex 32`; put it in `fetcher.env` on the NAS (File Station →
+docker → quickscript-secrets; or upload a new file there), `cd site && npx wrangler secret put
+FETCHER_TOKEN`, then Container Manager → Project → quickscript → Action → Stop, Start.
+
+### Updating the code
+
+Change the files in this repository, copy them into the synced folder
+(`~/Library/CloudStorage/SynologyDrive-PierrickDocs/Docker/quickscript-fetcher`), run
+`node tests/nas-attack.mjs` (Docker on the Mac), then Container Manager → Project → quickscript →
+Action → **Build** (it rebuilds and restarts). yt-dlp needs no rebuild: it updates itself, signed.
+
+### Elsewhere (any machine with Docker)
+
+Put `fetcher.env` and `tunnel.env` next to `compose.yaml` (no `.env`), then
+`docker compose -p quickscript up -d --build`.
+
+### The Mac services (before the NAS)
+
+`ch.quicktou.quickscript.fetcher` and `.tunnel` in `~/Library/LaunchAgents` are stopped. Do not run
+them and the NAS at the same time with different keys: Cloudflare would send requests to both.
 
 ## What it accepts
 
