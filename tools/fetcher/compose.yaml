@@ -5,7 +5,7 @@
 #                fetcher ─┘          fetcher: no published port, no DNS for outside names
 #
 # Every container: read-only system, no Linux capability, no privilege gain, non-root user, memory /
-# CPU / process limits, rotated logs, images pinned by digest. Secrets: fetcher.env (FETCHER_TOKEN,
+# process limits, low CPU priority, rotated logs, images pinned by digest. Secrets: fetcher.env (FETCHER_TOKEN,
 # ASR_URL) and tunnel.env (TUNNEL_TOKEN), in ${QS_SECRETS} (on the NAS: a folder of the "docker"
 # share, outside the folder Synology Drive syncs); each container gets only its own.
 # See README.md and ../../SECURITY.md.
@@ -42,11 +42,15 @@ services:
       - qs_data:/data          # a Docker volume, not the project folder (that one is synced by Synology Drive)
     networks: [inside]
     mem_limit: 1g
-    cpus: 1.5
+    cpu_shares: 512            # half the priority of DSM and other containers (hard CPU limits need a kernel feature Synology lacks)
     pids_limit: 256
     ulimits:
       nofile: { soft: 4096, hard: 4096 }
-    depends_on: [egress]
+      # processes and threads of this user (1000) across its containers: the fork-bomb cap that works
+      # even where the kernel ignores pids_limit (Synology). The containers cannot raise it (no capability).
+      nproc: { soft: 1024, hard: 1024 }
+    depends_on:
+      egress: { condition: service_healthy }    # yt-dlp is downloaded through the gate at start
 
   egress:
     <<: *hardening
@@ -55,11 +59,13 @@ services:
     command: ["node", "/app/egress.mjs"]
     user: "1000:1000"
     init: true
+    ulimits:
+      nproc: { soft: 1024, hard: 1024 }
     environment:
       EGRESS_DENY_HOSTS: myhome.example.net   # the home's own public address (DSM behind the router)
     networks: [inside, outside]
     mem_limit: 256m
-    cpus: 1
+    cpu_shares: 256
     pids_limit: 64
     healthcheck:
       test: ["CMD", "node", "-e", "require('net').connect(3128,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))"]
@@ -71,9 +77,11 @@ services:
     image: cloudflare/cloudflared:2026.11.2@sha256:55c7e3e8d89d5e8d20b75a82f3602cbf98e06db406e73e282073cfdc5a9a3af6
     command: tunnel --no-autoupdate run --url http://fetcher:8790
     env_file: ${QS_SECRETS:-.}/tunnel.env
+    ulimits:
+      nproc: { soft: 256, hard: 256 }
     networks: [inside, outside]
     mem_limit: 256m
-    cpus: 1
+    cpu_shares: 256
     pids_limit: 64
     depends_on: [fetcher]
 
