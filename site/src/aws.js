@@ -152,7 +152,7 @@ export async function converseText(env, modelId, system, user, { maxTokens = 140
       if (t === "contentBlockDelta" && payload && payload.delta && typeof payload.delta.text === "string" && wrote < 20000) {
         wrote += payload.delta.text.length; ctl.enqueue(enc.encode(payload.delta.text));
       }
-      if (t === "messageStop") done = true;
+      if (t === "messageStop") done = !(payload && /max_tokens|model_context_window_exceeded/.test(String(payload.stopReason)));   // cut off by the limit = not complete
     },
     flush(ctl) { if (done && wrote) ctl.enqueue(enc.encode("\u001e")); },
   }));
