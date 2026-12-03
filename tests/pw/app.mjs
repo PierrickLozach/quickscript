@@ -50,8 +50,8 @@ for (const [label, launch] of Object.entries(engines)) {
 
   await page.fill("#url", `https://youtu.be/${ID}?si=share`); await page.press("#url", "Enter");
   await page.waitForSelector("#sum li");
-  ok(calls[0] === `T ?v=${ID}&hl=en`, "transcript asked with the id and the page language");
-  ok(calls[1] === `S ${JSON.stringify({ v: ID, track: ".en", out: "en" })}`, "summary asked with id, track and language only (no text)");
+  ok(calls[0] === `T ?v=${ID}&hl=en&refresh=1`, "transcript asked with the id and the page language");
+  ok(calls[1] === `S ${JSON.stringify({ v: ID, track: ".en", out: "en", fresh: true })}`, "summary asked with id, track and language only (no text)");
   ok(new URL(page.url()).search === `?v=${ID}`, "address shows ?v=<id> (shareable)");
   ok((await page.textContent("#vTitle")) === "A test video <b>bold</b>", "title shown as text, not HTML");
   ok(await page.locator("#sum li").count() === 3 && await page.locator("#sum strong").count() === 3, "summary: 3 points with bold labels");
@@ -97,6 +97,15 @@ for (const [label, launch] of Object.entries(engines)) {
   await page.selectOption("#sumLang", "en");
   await page.waitForSelector("#sum li:nth-child(3)");
   ok(calls.length === n2, "back to English: summary from this browser's copy, no new request");
+
+  // "Get transcript" on a video already done starts over: nothing is taken from a copy
+  const n3 = calls.length;
+  await page.fill("#url", `https://youtu.be/${ID}`); await page.click("#go button[type=submit]");
+  for (let i = 0; i < 40 && !calls.slice(n3).some((c) => c.startsWith("S ")); i++) await page.waitForTimeout(100);
+  await page.waitForSelector("#sum li:nth-child(3)");
+  const again = calls.slice(n3);
+  ok(again.some((c) => c.startsWith("T ") && c.includes("refresh=1")) && again.some((c) => c.startsWith("S ") && c.includes('"fresh":true')),
+    "Get transcript again: transcript and summary asked again, bypassing every saved copy");
 
   // errors
   summaryMode = "busy";

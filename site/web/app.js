@@ -240,7 +240,7 @@ function inline(node, text) {
   return node;
 }
 const sumKey = (key, track, out) => `qs.s.${key}|${track}|${out}|v3`;   // v3: older copies may be cut off
-async function summarise(force = false) {
+async function summarise(force = false, fresh = false) {
   if (!cur) return;
   const { video, sumTrack } = cur, out = sumLang.value, key = sumKey(video.key, sumTrack, out);
   sumCtl?.abort(); sumCtl = new AbortController();
@@ -253,8 +253,8 @@ async function summarise(force = false) {
   sumBox.setAttribute("aria-busy", "true");
   let text = "", cut = "";
   try {
-    const r = await fetch("/api/summary", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...(video.v ? { v: video.v } : { url: video.url }), track: sumTrack, out }), signal });
-    if (r.status === 409 && !force) { await sleep(3000, signal); return summarise(true); }      // transcript still being filed: once more
+    const r = await fetch("/api/summary", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...(video.v ? { v: video.v } : { url: video.url }), track: sumTrack, out, ...(fresh ? { fresh: true } : {}) }), signal });
+    if (r.status === 409 && !force) { await sleep(3000, signal); return summarise(true, fresh); }      // transcript still being filed: once more
     if (!r.ok) { const j = await r.json().catch(() => ({})); throw Object.assign(new Error("api"), { code: j.error || "youtube" }); }
     cut = r.headers.get("x-cut-at") || "";
     const reader = r.body.getReader(), dec = new TextDecoder();
@@ -287,10 +287,11 @@ function notes(cut) {
 }
 
 /* ---------------------------------------------------------------- loading a video */
-async function getTranscript(video, track, signal) {
+async function getTranscript(video, track, signal, fresh = false) {
   const q = new URLSearchParams(video.v ? { v: video.v } : { url: video.url }); q.set("hl", LANG); if (track) q.set("track", track);
+  if (fresh) q.set("refresh", "1");
   let r;
-  try { r = await fetch(`/api/transcript?${q}`, { signal }); }
+  try { r = await fetch(`/api/transcript?${q}`, fresh ? { signal, cache: "reload" } : { signal }); }
   catch (e) { if (e.name === "AbortError") throw e; throw Object.assign(new Error("network"), { code: "network" }); }
   const j = await r.json().catch(() => ({ error: "youtube" }));
   if (r.status === 202 && j.pending) return j;
@@ -298,10 +299,11 @@ async function getTranscript(video, track, signal) {
   return j;
 }
 /** The transcript, asking again every 2.5 s while the server works on it (audio transcription takes a while). */
-async function waitFor(video, track, signal, onProgress) {
+async function waitFor(video, track, signal, onProgress, fresh = false) {
   const until = Date.now() + 40 * 60e3;
   for (;;) {
-    const j = await getTranscript(video, track, signal);
+    const j = await getTranscript(video, track, signal, fresh);
+    fresh = false;                       // only the first request starts over; the next ones ask how it is going
     if (!j.pending) return j;
     onProgress(j);
     if (Date.now() > until) throw Object.assign(new Error("timeout"), { code: "youtube" });
@@ -333,8 +335,9 @@ function problem(code, retry) {
   return el("div", { class: "problem", role: "alert" }, el("p", { text: msg }),
     retriable && retry ? el("button", { type: "button", class: "btn", text: t("retry"), onclick: retry }) : null);
 }
-async function open(video, push, startAt = 0) {
+async function open(video, push, startAt = 0, fresh = false) {
   sumCtl?.abort(); trCtl?.abort();
+  if (fresh) forgetSummaries(video.key);       // "Get transcript": start over, nothing kept from before
   trCtl = new AbortController();
   const signal = trCtl.signal;
   cur = { video, data: null, sumTrack: "", summary: "", startAt };
@@ -354,11 +357,11 @@ async function open(video, push, startAt = 0) {
   selectTab(tabs[0], false);
   scrollTo({ top: 0, behavior: "auto" });
   let d;
-  try { d = await waitFor(video, "", signal, (j) => { sumBox.replaceChildren(stageBox(j)); }); }
+  try { d = await waitFor(video, "", signal, (j) => { sumBox.replaceChildren(stageBox(j)); }, fresh); }
   catch (e) {
     if (e.name === "AbortError") return;
     vTitle.textContent = "";
-    sumBox.replaceChildren(problem(e.code, () => open(video, false, startAt)));
+    sumBox.replaceChildren(problem(e.code, () => open(video, false, startAt, fresh)));
     trBox.replaceChildren();
     return;
   }
@@ -371,7 +374,7 @@ async function open(video, push, startAt = 0) {
   document.title = `${d.title || video.site} – ${CFG.site}`;
   drawTranscript(d);
   remember(video, d);
-  summarise();
+  summarise(false, fresh);
 }
 
 /* ---------------------------------------------------------------- controls */
@@ -380,7 +383,7 @@ form.addEventListener("submit", (e) => {
   const video = parseInput(input.value);
   if (!video) { input.setCustomValidity(t("err_invalid")); input.reportValidity(); return; }
   input.setCustomValidity("");
-  open(video, true);
+  open(video, true, 0, true);      // the button starts over: transcript and summary are made again
 });
 input.addEventListener("input", () => input.setCustomValidity(""));
 // a pasted link opens at once
