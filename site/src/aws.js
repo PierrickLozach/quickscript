@@ -149,7 +149,7 @@ export async function converseText(env, modelId, system, user, { maxTokens = 140
         throw new Error("aws_stream " + (headers[":exception-type"] || headers[":error-code"] || "") + " " + String(payload && payload.message || "").slice(0, 200));
       }
       const t = headers[":event-type"];
-      if (t === "contentBlockDelta" && payload && payload.delta && typeof payload.delta.text === "string" && wrote < 20000) {
+      if (t === "contentBlockDelta" && payload && payload.delta && typeof payload.delta.text === "string" && wrote < 60000) {
         wrote += payload.delta.text.length; ctl.enqueue(enc.encode(payload.delta.text));
       }
       if (t === "messageStop") done = !(payload && /max_tokens|model_context_window_exceeded/.test(String(payload.stopReason)));   // cut off by the limit = not complete
