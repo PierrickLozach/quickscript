@@ -52,9 +52,9 @@ function videoOf(v, link, track, hl) {
 }
 const videoKey = (video) => video.platform === "youtube" ? "yt:" + video.id : video.url;
 
-async function cachedTranscript(env, video, ctx) {
+async function cachedTranscript(env, video, ctx, fresh = false) {
   const c = cache(), key = cacheKey("t3", videoKey(video), video.track || "-");
-  if (c) { const hit = await c.match(key).catch(() => null); if (hit) return hit.json(); }
+  if (c && !fresh) { const hit = await c.match(key).catch(() => null); if (hit) return hit.json(); }
   const t = await transcript(env, video);
   if (c && !t.pending) ctx.waitUntil(c.put(key, new Response(JSON.stringify(t), { headers: { "content-type": "application/json", "cache-control": "public, max-age=21600" } })).catch(() => {}));
   return t;
@@ -74,7 +74,7 @@ async function apiTranscript(req, url, env, ctx) {
   const video = videoOf(v, link, url.searchParams.get("track") || "", url.searchParams.get("hl") || "en");
   if (!video) return fail(link && !v ? "unsupported" : "invalid", 400);
   try {
-    const t = await cachedTranscript(env, video, ctx);
+    const t = await cachedTranscript(env, video, ctx, url.searchParams.get("refresh") === "1");   // "Get transcript" clicked: start over
     if (t.pending) return json(t, 202);
     return json(t, 200, { "cache-control": "private, max-age=600" });
   } catch (e) { return ytFail(e); }
@@ -99,7 +99,7 @@ async function apiSummary(req, env, ctx) {
   const video = videoOf(String(b.v || ""), String(b.url || "").slice(0, 600), String(b.track || ""), "en");
   if (!video || !LANGS.includes(out)) return fail("invalid", 400);
   const c = cache(), key = cacheKey("s", summaryModel(env), PROMPT_VERSION, videoKey(video), video.track || "-", out);
-  if (c) {
+  if (c && b.fresh !== true) {     // fresh: the visitor clicked "Get transcript" to start over, write a new one
     const hit = await c.match(key).catch(() => null);
     if (hit) return new Response(hit.body, { headers: { ...HEADERS, "content-type": "text/plain; charset=utf-8", "cache-control": "no-store",
       "x-cut-at": hit.headers.get("x-cut-at") || "", "x-cache": "hit" } });
