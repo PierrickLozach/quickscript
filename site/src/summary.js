@@ -13,9 +13,9 @@ export const MODEL = "@cf/google/gemma-4-26b-a4b-it";            // Workers AI (
 export const BEDROCK_MODEL = "us.anthropic.claude-haiku-5-5";     // Bedrock, pay per use, no daily limit
 /** The model that will write the summary (part of the cache key: a summary is kept per model). */
 export const summaryModel = (env) => (awsReady(env) ? env.BEDROCK_SUMMARY_MODEL || BEDROCK_MODEL : MODEL);
-export const PROMPT_VERSION = 2;
+export const PROMPT_VERSION = 3;   // 3: longer output budget (summaries of long videos were cut off mid-word)
 export const MAX_CHARS = 280000;   // about 70 000 tokens, a 5-hour talk; longer videos are cut (said on the page)
-const MAX_OUT = 1400;
+const MAX_OUT = 4000;   // 8 to 14 detailed points of a long video need well over 1 400 tokens; only what is written is billed
 
 export const LANG_NAMES = { en: "English", fr: "French", es: "Spanish", pt: "Portuguese", de: "German", nl: "Dutch", it: "Italian",
   pl: "Polish", ar: "Arabic", he: "Hebrew", zh: "Simplified Chinese", ja: "Japanese" };
@@ -78,7 +78,8 @@ export function textStream(aiStream) {
     let j; try { j = JSON.parse(data); } catch (e) { return; }
     const piece = j?.choices?.[0]?.delta?.content ?? (typeof j?.response === "string" ? j.response : "");
     if (piece && wrote < 20000) { wrote += piece.length; ctl.enqueue(enc.encode(piece)); }
-    if (j?.choices?.[0]?.finish_reason) done = true;
+    const fin = j?.choices?.[0]?.finish_reason;
+    if (fin) done = fin !== "length";   // stopped by the token limit = cut off, not complete
   };
   return aiStream.pipeThrough(new TransformStream({
     transform(chunk, ctl) {

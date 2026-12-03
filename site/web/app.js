@@ -239,7 +239,7 @@ function inline(node, text) {
   if (rest && !(last && /^\s*[.。,;]\s*$/.test(rest))) node.append(rest);
   return node;
 }
-const sumKey = (key, track, out) => `qs.s.${key}|${track}|${out}`;
+const sumKey = (key, track, out) => `qs.s.${key}|${track}|${out}|v3`;   // v3: older copies may be cut off
 async function summarise(force = false) {
   if (!cur) return;
   const { video, sumTrack } = cur, out = sumLang.value, key = sumKey(video.key, sumTrack, out);
