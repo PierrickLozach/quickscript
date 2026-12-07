@@ -33,18 +33,33 @@ HOST = urlparse(cfg["url"]).hostname
 root_of = lambda l: "/" if l == DEFAULT else f"/{l}/"
 url_of = lambda l, slug: root_of(l) + ("" if slug == "index" else slug)
 SOURCE = cfg.get("source", "")
-PAGES = ["index", "about", "privacy", "terms", "legal", "contact", "404"]
+PAGES = ["index", "about", "privacy", "terms", "legal", "contact", "whats-new", "404"]
+NEWS = ["en", "fr"]          # What's new is written in these languages (site/pages/<lang>/whats-new.html); the others link to the English page
 PREFIX = {"about": "about", "privacy": "privacy", "terms": "terms", "legal": "legal", "contact": "contact", "404": "nf"}
 TYPES = {"about": "AboutPage", "contact": "ContactPage"}
+
+def news_page(l):
+    """What's new in language l: its header comment (title, description, published, modified) and its HTML."""
+    raw = (SITE / "pages" / l / "whats-new.html").read_text()
+    m = re.match(r"\s*<!--(.*?)-->\s*", raw, re.S)
+    meta = dict(re.findall(r"^\s*([a-z]+):\s*(.*?)\s*$", m.group(1), re.M))
+    for k in ("title", "description", "published", "modified"):
+        if not meta.get(k): sys.exit(f"site/pages/{l}/whats-new.html: no {k} in the header comment")
+    return meta, raw[m.end():]
 
 def date_in(l, d=None):
     d = d or datetime.date.today()
     return d.isoformat() if l in ("zh", "ja") else d.strftime("%d/%m/%Y") if l != "en" else d.strftime("%B %-d, %Y")
 
+def blocks(text):
+    """<!-- source:on --> … <!-- /source:on --> is kept only when the source code has a public address
+    (site.json "source"), source:off the opposite (same as Quicktou.ch's build)."""
+    return re.sub(r"[ \t]*<!-- source:(on|off) -->\n?(.*?)[ \t]*<!-- /source:\1 -->\n?", lambda m: m.group(2) if (m.group(1) == "on") == bool(SOURCE) else "", text, flags=re.S)
+
 def fill(text, l, escape=True):
     vals = {"name": T[l]["site_name"], "root": root_of(l), "updated": date_in(l), "url": cfg["url"], "host": cfg["host"], "domain": HOST, "source": SOURCE,
             "publisher.name": cfg["publisher"]["name"], "publisher.email": cfg["publisher"]["email"]}
-    return re.sub(r"\{\{([a-z.]+)\}\}", lambda m: html.escape(vals[m.group(1)]) if escape else vals[m.group(1)], text)
+    return re.sub(r"\{\{([a-z.]+)\}\}", lambda m: html.escape(vals[m.group(1)]) if escape else vals[m.group(1)], blocks(text))
 
 _text = lambda h: re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", h))).strip()
 ld = lambda x: '<script type="application/ld+json">' + json.dumps(x, ensure_ascii=False).replace("</", "<\\/") + "</script>\n"
@@ -126,7 +141,7 @@ LAYOUT = """<!doctype html>
 </main>
 <footer class="site-footer"><div class="wrap">
   <nav aria-label="{footer_legal}">
-    <a href="{root}about">{footer_about}</a><a href="{root}contact">{footer_contact}</a><a href="{root}privacy">{footer_privacy}</a><a href="{root}terms">{footer_terms}</a><a href="{root}legal">{footer_legal}</a><a href="{source}">{footer_source}</a>
+    <a href="{root}about">{footer_about}</a><a href="{root}contact">{footer_contact}</a><a href="{whatsroot}whats-new">{footer_whatsnew}</a><a href="{root}privacy">{footer_privacy}</a><a href="{root}terms">{footer_terms}</a><a href="{root}legal">{footer_legal}</a><a href="{source}">{footer_source}</a>
   </nav>
   <span class="copy">© {year} {publisher} · {footer_free} · {footer_not_affiliated}</span>
 </div></footer>
@@ -192,16 +207,24 @@ for l in LANGS:
     out = PUB if l == DEFAULT else PUB / l
     out.mkdir(parents=True, exist_ok=True)
     for slug in PAGES:
+        if slug == "whats-new" and l not in NEWS: continue
         p = PREFIX.get(slug)
-        title = fill(t["home_title"] if slug == "index" else t[f"{p}_title"], l)
-        desc = fill(t["home_description"] if slug == "index" else t[f"{p}_description"], l)
-        h1 = fill(t["h1"] if slug == "index" else t[f"{p}_h1"], l)
-        body = home_body(l) if slug == "index" else f'<div class="wrap narrow page"><h1>{h1}</h1>\n{fill(t[f"{p}_body"], l)}</div>'
+        if slug == "whats-new":
+            meta, raw = news_page(l)
+            title, desc = fill(meta["title"], l), fill(meta["description"], l)
+            h1 = fill(re.search(r"<h1>(.*?)</h1>", raw, re.S).group(1), l)
+            body = f'<div class="wrap narrow page changes">\n{fill(raw, l)}</div>'
+        else:
+            title = fill(t["home_title"] if slug == "index" else t[f"{p}_title"], l)
+            desc = fill(t["home_description"] if slug == "index" else t[f"{p}_description"], l)
+            h1 = fill(t["h1"] if slug == "index" else t[f"{p}_h1"], l)
+            body = home_body(l) if slug == "index" else f'<div class="wrap narrow page"><h1>{h1}</h1>\n{fill(t[f"{p}_body"], l)}</div>'
+        only = NEWS if slug == "whats-new" else LANGS          # the languages this page exists in
         path = url_of(l, slug)
-        alternates = "\n".join(f'<link rel="alternate" hreflang="{x}" href="{cfg["url"]}{url_of(x, slug)}">' for x in LANGS) + \
+        alternates = "\n".join(f'<link rel="alternate" hreflang="{x}" href="{cfg["url"]}{url_of(x, slug)}">' for x in only) + \
                      f'\n<link rel="alternate" hreflang="x-default" href="{cfg["url"]}{url_of(DEFAULT, slug)}">' if slug != "404" else ""
         options = f'<option value="auto">{html.escape(t["language_auto"])}</option>' + \
-                  "".join(f'<option value="{x}" data-href="{url_of(x, slug)}"{" selected" if x == l else ""}>{html.escape(T[x]["name"])}</option>' for x in LANGS)
+                  "".join(f'<option value="{x}" data-href="{url_of(x, slug if x in only else "index")}"{" selected" if x == l else ""}>{html.escape(T[x]["name"])}</option>' for x in LANGS)
         scripts = ""
         if slug == "index":
             data = {"site": t["site_name"], "title": html.unescape(title), "ui": t["ui"], "langs": [[x, T[x]["name"]] for x in LANGS]}
@@ -210,7 +233,7 @@ for l in LANGS:
         words = {k: html.escape(v) for k, v in t.items() if isinstance(v, str) and k.startswith(("nav_", "footer_", "skip", "language"))}
         page = LAYOUT.format(lang=l, dir=t.get("dir", "ltr"), title=title, description=desc, robots='<meta name="robots" content="noindex">\n' if slug == "404" else "",
                              url=cfg["url"], path=path, alternates=alternates, ver=ver, name=html.escape(t["site_name"]), locale=t.get("locale", l), page=slug,
-                             root=root_of(l), globe=GLOBE, options=options, body=body, publisher=html.escape(cfg["publisher"]["name"]), year=datetime.date.today().year,
+                             root=root_of(l), whatsroot=root_of(l if l in NEWS else DEFAULT), globe=GLOBE, options=options, body=body, publisher=html.escape(cfg["publisher"]["name"]), year=datetime.date.today().year,
                              source=html.escape(SOURCE or "/LICENSE.txt"), scripts=scripts, jsonld=jsonld(l, slug, html.unescape(title), html.unescape(desc), path, html.unescape(h1)), **words)
         page = re.sub(r'(<nav class="site-nav"[^>]*>.*?</nav>)', lambda m: m.group(1).replace(f'<a href="{path}">', f'<a href="{path}" aria-current="page">', 1), page, count=1, flags=re.S)
         (out / f"{slug}.html").write_text(page)

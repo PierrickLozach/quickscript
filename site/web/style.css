@@ -180,3 +180,8 @@ body.has-result .recent { display: none; }
 .page h1 { font-size: clamp(26px, 3.6vw, 36px); }
 .page h2 { font-size: 20px; margin-top: 1.6em; }
 .page li { margin-bottom: .4em; }
+
+/* What's new: dated entries */
+.changes h2 { font-size: 19px; margin-top: 1.6em; }
+.changes time { color: var(--muted); font-weight: 400; font-size: 15px; margin-inline-start: 8px; }
+.changes .lead { color: var(--muted); font-size: 18px; }

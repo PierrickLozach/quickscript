@@ -7,6 +7,7 @@ set -e
 cd "$(dirname "$0")/.."
 echo "== translations"; python3 tools/check_i18n.py | tail -1
 echo "== build"; python3 tools/build_site.py | tail -1
+echo "== what's new (dates, languages, footer link)"; node tests/whatsnew.test.mjs | tail -1
 echo "== unit"; node tests/unit.test.mjs | tail -1
 echo "== fetcher (attacks, then one real video)"; node tests/fetcher.test.mjs | tail -1
 pkill -f "wrangler dev --port 8788" 2>/dev/null || true
