@@ -4,6 +4,11 @@ Review done on 1 December 2026, before the first deployment, against **OWASP Top
 **OWASP Top 10 for LLM Applications 2025** and the **OWASP Top 10 for Agentic Applications 2026**,
 like the reviews of Quicktou.ch, Quickpho.to, Quickcli.ps and Tradeboard (29/11/2026).
 
+## Reporting a vulnerability
+
+Please report it privately through **[GitHub → Security → Report a vulnerability](https://github.com/PierrickLozach/quickscript/security/advisories/new)**
+(also linked from `/.well-known/security.txt` on the site). Do not open a public issue.
+
 ## What can be attacked
 
 - **The page** (`site/web/app.js`): it shows text that comes from YouTube (title, channel, subtitles)
