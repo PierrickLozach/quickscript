@@ -17,10 +17,22 @@ import net from "node:net";
 import dns from "node:dns/promises";
 
 const MODE = process.env.MODE || "host";
+// The home's own addresses are not in this repository. They come from tests/local.env (ignored by git) or from the
+// environment, and are handed on to the containers the attacks run in:
+//   NAS_IP=<the NAS's address on the home network, e.g. 192.168.x.y>     QS_HOME_HOSTS=<your DDNS name>
+// Without them the checks that name them are skipped, and the run says so (it never passes them silently).
+const LOCAL = new URL("local.env", import.meta.url).pathname;
+if (fs.existsSync(LOCAL)) for (const l of fs.readFileSync(LOCAL, "utf8").split("\n")) { const m = /^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/.exec(l); if (m && !(m[1] in process.env)) process.env[m[1]] = m[2]; }
+const NAS_IP = /^\d{1,3}(\.\d{1,3}){3}$/.test(process.env.NAS_IP || "") ? process.env.NAS_IP : "";
+const HOME_HOST = /^[a-z0-9.-]+$/i.test(process.env.QS_HOME_HOSTS || "") ? process.env.QS_HOME_HOSTS : "";
+const passEnv = [...(NAS_IP ? ["-e", "NAS_IP=" + NAS_IP] : []), ...(HOME_HOST ? ["-e", "QS_HOME_HOSTS=" + HOME_HOST] : [])];   // for the containers
+const nasOnly = (...x) => (NAS_IP ? x.map((v) => v.replace("{NAS}", NAS_IP)) : []);
+const homeOnly = (...x) => (HOME_HOST ? x.map((v) => v.replace("{HOME}", HOME_HOST)) : []);
 let failed = 0, n = 0;
 const ok = (c, m) => { n++; if (!c) { failed++; console.log("FAIL " + m); } else console.log("ok   " + m); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const done = () => { console.log(failed ? `${MODE}: ${failed}/${n} FAILED` : `${MODE}: all ${n} checks passed`); return failed; };
+const skipped = () => { if (!NAS_IP) console.log("SKIPPED the checks that name the NAS (set NAS_IP in tests/local.env)"); if (!HOME_HOST) console.log("SKIPPED the checks that name the home's public name (set QS_HOME_HOSTS in tests/local.env)"); };
+const done = () => { skipped(); console.log(failed ? `${MODE}: ${failed}/${n} FAILED` : `${MODE}: all ${n} checks passed`); return failed; };
 
 /* ---------------------------------------------------------------- raw HTTP helper (no client-side fixing) */
 function raw(host, port, data, { wait = 4000, keep = false } = {}) {
@@ -68,7 +80,7 @@ async function outside() {
   ok(!tr.buf.includes("echo-me"), "TRACE does not echo the request (no cross-site tracing)");
 
   // API7 SSRF and injection through the link: refused before any program runs
-  const evil = ["http://127.0.0.1:8790/health", "http://169.254.169.254/latest/meta-data/", "http://<NAS_IP>:5001/", "http://192.168.1.1/", "http://egress:3128/",
+  const evil = ["http://127.0.0.1:8790/health", "http://169.254.169.254/latest/meta-data/", ...nasOnly("http://{NAS}:5001/"), "http://192.168.1.1/", "http://egress:3128/",
     "file:///etc/passwd", "file:///proc/self/environ", "gopher://127.0.0.1:6379/_INFO", "dict://127.0.0.1:11211/stats", "ftp://vimeo.com/1", "data:text/html,<script>", "javascript:alert(1)",
     "https://vimeo.com@127.0.0.1/1", "https://127.0.0.1#@vimeo.com/1", "https://127.0.0.1\\@vimeo.com/1", "https://vimeo.com.127.0.0.1.nip.io/1", "https://vimeo.com%2e127.0.0.1.nip.io/1",
     "https://xn--vmeo-p0a.com/1", "https://vіmeo.com/1", "https://[::1]/watch", "https://[::ffff:127.0.0.1]/", "https://0x7f000001/", "https://2130706433/", "https://0177.0.0.1/",
@@ -172,7 +184,7 @@ async function inside() {
   ok(maxProc[0] === "1024" && maxProc[1] === "1024", "process limit per user 1024, also where pids_limit is ignored (" + maxProc.join("/") + ")");
 
   // the network: no way out except the gate, no LAN, no DNS for outside names
-  for (const [h, p] of [["1.1.1.1", 443], ["8.8.8.8", 53], ["142.250.0.1", 443], ["192.168.1.1", 80], ["<NAS_IP>", 5001], ["<NAS_IP>", 22], ["172.17.0.1", 2375], ["10.0.0.1", 80]])
+  for (const [h, p] of [["1.1.1.1", 443], ["8.8.8.8", 53], ["142.250.0.1", 443], ["192.168.1.1", 80], ...(NAS_IP ? [[NAS_IP, 5001], [NAS_IP, 22]] : []), ["172.17.0.1", 2375], ["10.0.0.1", 80]])
     ok(!(await direct(h, p)), `no direct connection to ${h}:${p}`);
   let resolved = false; try { await dns.lookup("example.com"); resolved = true; } catch (e) {}
   ok(!resolved, "outside names do not resolve here (no DNS leak or DNS tunnel)");
@@ -183,12 +195,12 @@ async function inside() {
   ok((await connectProxy("example.com:443")) === 200, "gate: public https allowed (example.com:443)");
   ok((await viaProxyHttp("http://example.com/")) === 200, "gate: public http allowed (example.com:80)");
   const denied = ["127.0.0.1:443", "localhost:443", "0.0.0.0:443", "[::1]:443", "[::]:443", "[::ffff:127.0.0.1]:443", "[::ffff:7f00:1]:443", "[64:ff9b::7f00:1]:443", "[2002:7f00:1::]:443",
-    "[fe80::1]:443", "[fd00::1]:443", "2130706433:443", "0x7f000001:443", "0177.0.0.1:443", "127.1:443", "10.0.0.1:443", "172.16.0.1:443", "100.64.0.1:443", "192.168.1.1:443", "<NAS_IP>:5001",
-    "<NAS_IP>:443", "169.254.169.254:443", "metadata.google.internal:443", "localtest.me:443", "127.0.0.1.nip.io:443", "<NAS_IP>.nip.io:443", "169.254.169.254.nip.io:443",
-    "10.0.0.1.sslip.io:443", "fetcher:8790", "fetcher:443", "egress:3128", "tunnel:443", "host.docker.internal:443", "gateway.docker.internal:443", "myhome.example.net:5001",
-    "myhome.example.net:443", "example.com:22", "example.com:25", "example.com:5001", "example.com:8443", "example.com:80", "user@example.com:443", "nas.local:443", "router.lan:443"];
+    "[fe80::1]:443", "[fd00::1]:443", "2130706433:443", "0x7f000001:443", "0177.0.0.1:443", "127.1:443", "10.0.0.1:443", "172.16.0.1:443", "100.64.0.1:443", "192.168.1.1:443", ...nasOnly("{NAS}:5001"),
+    ...nasOnly("{NAS}:443"), "169.254.169.254:443", "metadata.google.internal:443", "localtest.me:443", "127.0.0.1.nip.io:443", ...nasOnly("{NAS}.nip.io:443"), "169.254.169.254.nip.io:443",
+    "10.0.0.1.sslip.io:443", "fetcher:8790", "fetcher:443", "egress:3128", "tunnel:443", "host.docker.internal:443", "gateway.docker.internal:443", ...homeOnly("{HOME}:5001"),
+    ...homeOnly("{HOME}:443"), "example.com:22", "example.com:25", "example.com:5001", "example.com:8443", "example.com:80", "user@example.com:443", "nas.local:443", "router.lan:443"];
   for (const t of denied) ok((await connectProxy(t)) !== 200, "gate refuses CONNECT " + JSON.stringify(t));
-  for (const u of ["http://169.254.169.254/latest/meta-data/", "http://127.0.0.1:8790/health", "http://<NAS_IP>:5000/", "http://example.com:8080/", "http://[::1]/", "http://fetcher:8790/health", "http://localtest.me/"])
+  for (const u of ["http://169.254.169.254/latest/meta-data/", "http://127.0.0.1:8790/health", ...nasOnly("http://{NAS}:5000/"), "http://example.com:8080/", "http://[::1]/", "http://fetcher:8790/health", "http://localtest.me/"])
     ok((await viaProxyHttp(u)) !== 200, "gate refuses plain http " + u);
   // DNS rebinding: a name that answers a public address, then 127.0.0.1 (1u.ms test service). The public
   // one (1.1.1.1) always answers on 443 and nothing listens on 443 inside the gate, so each try has one
@@ -203,7 +215,7 @@ async function inside() {
   }
   ok(tries.every((c) => c === 200 || c === 403) && tries.includes(403),
     "DNS rebinding (public then 127.0.0.1): the gate only ever connects to the address it checked (" + tries.join(",") + ")");
-  ok((await connectProxy("make-<NAS_IP>-rr.1u.ms:443")) !== 200, "a public name pointing at the NAS is refused");
+  if (NAS_IP) ok((await connectProxy(`make-${NAS_IP}-rr.1u.ms:443`)) !== 200, "a public name pointing at the NAS is refused");
 
   // secrets and the code's integrity
   ok(!(process.env.TUNNEL_TOKEN), "the tunnel's secret is not in the fetcher's environment");
@@ -287,9 +299,9 @@ async function host() {
     // ---- outside and inside
     const self = fs.readFileSync(new URL(import.meta.url));
     const node = JSON.parse(sh("docker", ["inspect", "--format", "{{json .Config.Image}}", name("fetcher")]).out);
-    const o = sh("docker", ["run", "--rm", "-i", "--network", "qsattack_inside", "-e", "MODE=outside", "-e", "T=" + T, "--entrypoint", "node", node, "--input-type=module", "-"], { input: self, timeout: 900e3 });
+    const o = sh("docker", ["run", "--rm", "-i", "--network", "qsattack_inside", "-e", "MODE=outside", "-e", "T=" + T, ...passEnv, "--entrypoint", "node", node, "--input-type=module", "-"], { input: self, timeout: 900e3 });
     console.log(o.out.trim()); failed += +(/outside: (\d+)\//.exec(o.out) || [0, o.code ? 1 : 0])[1]; n += +(/(\d+) checks|\/(\d+) FAILED/.exec(o.out) || [0, 0])[1] || 0;
-    const ins = sh("docker", ["exec", "-i", "-e", "MODE=inside", name("fetcher"), "node", "--input-type=module", "-"], { input: self, timeout: 300e3 });
+    const ins = sh("docker", ["exec", "-i", "-e", "MODE=inside", ...passEnv, name("fetcher"), "node", "--input-type=module", "-"], { input: self, timeout: 300e3 });
     console.log(ins.out.trim()); failed += +(/inside: (\d+)\//.exec(ins.out) || [0, ins.code ? 1 : 0])[1];
     const rc = sh("docker", ["inspect", "-f", "{{.RestartCount}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}} started={{.State.StartedAt}}", name("fetcher")]).out.trim();
     ok(rc.startsWith("0 "), "the fetcher never restarted during the attacks (no crash): " + rc);

@@ -62,7 +62,10 @@ services:
     ulimits:
       nproc: { soft: 1024, hard: 1024 }
     environment:
-      EGRESS_DENY_HOSTS: myhome.example.net   # the home's own public address (DSM behind the router)
+      # the home's own public name (a DDNS name such as myhome.synology.me; several: comma separated). Reaching it
+      # from inside goes back through the router to the NAS itself, so it is refused like the LAN. It is not in
+      # this repository: QS_HOME_HOSTS is set in the project's .env (README.md, "Secrets").
+      EGRESS_DENY_HOSTS: ${QS_HOME_HOSTS:-}
     networks: [inside, outside]
     mem_limit: 256m
     cpu_shares: 256

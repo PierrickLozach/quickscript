@@ -42,7 +42,9 @@ logs. Details and the attack suite: `../../SECURITY.md` ("The NAS stack").
 ### Secrets (never in the synced folder, never in git)
 
 In `/volume1/docker/quickscript-secrets/` on the NAS (the `docker` share: administrators only); the
-project's `.env` only says where (`QS_SECRETS=/volume1/docker/quickscript-secrets`):
+project's `.env` says where (`QS_SECRETS=/volume1/docker/quickscript-secrets`) and names your home's public
+address, which the egress gate must refuse (`QS_HOME_HOSTS=myhome.synology.me`: your DDNS name, comma separated if
+there are several; without it the gate still refuses every private address but not your own public one):
 ```
 fetcher.env   FETCHER_TOKEN=<64 hex, the same as the Worker secret FETCHER_TOKEN>
               ASR_URL=https://quickscript.pierrick35.workers.dev/api/asr

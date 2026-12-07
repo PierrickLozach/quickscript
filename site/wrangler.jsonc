@@ -22,12 +22,12 @@
   // FETCHER_TOKEN are set as secrets (tools/fetcher/README.md).
   // Amazon Bedrock (src/aws.js): summaries (Claude Haiku) and, when Whisper's daily allowance is spent,
   // speech recognition (Voxtral). No AWS key: the Worker signs its own identity token (private key in
-  // the secret AWS_OIDC_KEY; public key below) and STS gives it 15-minute credentials of the role.
+  // the secret AWS_OIDC_KEY; public key below) and STS gives it 15-minute credentials of the role, whose
+  // address (it holds the AWS account number) is the secret AWS_ROLE_ARN: see tools/aws/README.md.
   "vars": {
     "SOURCES": "fetcher,youtube,invidious",
     "AWS_REGION": "us-west-2",
     "AWS_OIDC_ISSUER": "https://quickscript.pierrick35.workers.dev",
-    "AWS_ROLE_ARN": "arn:aws:iam::<ACCOUNT_ID>:role/quickscript-bedrock",
     "BEDROCK_SUMMARY_MODEL": "us.anthropic.claude-haiku-5-5",
     "BEDROCK_ASR_MODEL": "mistral.voxtral-small-24b-2507",
     "AWS_OIDC_PUBLIC_JWK": "{\"kty\":\"RSA\",\"n\":\"orrnSB2LAxzCPzd-ezjTHrTi8fMMTY-9EfbEGplZs5CVz-uOGl5bRblOEbbcwgtZ_0Emajn7keRpd-xMB9GvlK9txGupW6_BYPAIB6g3fAtLWhasFn0JtBIKH38ljXrpsLdjaZ0Dzn0LNQoTuu3AOM-PhEM2QRQhvqqDIcviu8SeWt1wYanGwlZbB6OJQ2AqoLIAttMxKBgdkJViHt5ovrnoMmaVlT-qqlDv3g7mi_hlCIY4SsyO20ST4_6P8aZYJt0Prq7vTqF2ekQhB1fgp7RYUDoLCIBxcthW_6-kjHr67R1JPbPPF1kJ854nFZS4f4PARAFbvpkkAOnDBTeZfw\",\"e\":\"AQAB\",\"kid\":\"Jss2ZOec7NzHHMRv\"}"

@@ -6,3 +6,5 @@ __pycache__/
 tools/fetcher/fetcher.env
 tools/fetcher/data/
 tools/fetcher/tunnel.env
+# the home's own addresses for the attack suite (tests/nas-attack.mjs): never published
+tests/local.env

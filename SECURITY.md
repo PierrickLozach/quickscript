@@ -100,6 +100,13 @@ and makes sure that even then nothing on the NAS or the home network is reachabl
 
 The Worker also limits `/api/asr` to 30 audio pieces a minute, even with the fetcher's token.
 
+**The home's own addresses are not in this repository.** The NAS's address on the home network and the home's
+public DDNS name (which the gate must refuse) are read from `tests/local.env` (ignored by git) or the environment
+(`NAS_IP`, `QS_HOME_HOSTS`), and the stack takes the name from the project's `.env` (`QS_HOME_HOSTS`). The checks
+that name them are skipped, with a message, when they are not set; they never pass silently. Run with both set,
+as below, the suite makes the same checks as before. The AWS account number is not published either: the
+Bedrock role's address is a Worker secret (`tools/aws/README.md`).
+
 **Attack suite** (`node tests/nas-attack.mjs`, 02/12/2026): builds a throwaway copy of the stack from
 the real Dockerfile and compose file and runs 107 attacks from outside (what comes through the tunnel),
 86 checks from inside the fetcher as if an attacker already ran code there (escape, LAN, NAS, DSM,

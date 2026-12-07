@@ -61,6 +61,7 @@ async function refreshHome() {
   if (next.size || !HOME_NAMES.length) homeIps = next;
 }
 if (HOME_NAMES.length) { refreshHome(); setInterval(refreshHome, 300e3).unref(); }
+else log("EGRESS_DENY_HOSTS is empty: the home's own public address is not blocked here (set QS_HOME_HOSTS in the project's .env)");
 export function publicIp(ip) {
   if (homeIps.has(ip)) return false;
   if (net.isIPv4(ip)) return !deny.check(ip, "ipv4");
