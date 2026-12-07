@@ -1,0 +1,36 @@
+<!--
+title: Nouveautés – {{name}}
+description: Les dernières améliorations de {{name}}, l'outil gratuit de transcription de vidéos et de résumé par IA : nouveaux sites de vidéos, meilleurs résumés et corrections, des plus récentes aux plus anciennes.
+published: 2026-12-01
+modified: 2026-12-03
+-->
+<h1>Nouveautés</h1>
+<p class="lead">{{name}} s'améliore souvent. Les changements les plus récents viennent en premier.<!-- source:on --> L'historique complet est sur <a href="{{source}}/commits/main">GitHub</a>.<!-- /source:on --></p>
+
+<h2>Des résumés plus riches <time datetime="2026-12-03">3 décembre 2026</time></h2>
+<ul>
+  <li>Un résumé commence désormais par l'essentiel, puis liste les <b>sujets principaux</b> dans l'ordre de la vidéo, les <b>meilleurs conseils</b>, ce qui <b>vaut la peine d'être retenu</b> (faits, chiffres, définitions, avertissements) et, seulement quand l'intervenant demande vraiment aux spectateurs de faire quelque chose, les <b>appels à l'action</b>. Les détails concrets, comme les noms et les chiffres, sont conservés.</li>
+  <li><b>Vidéos longues :</b> le résumé d'une longue vidéo s'arrêtait parfois au milieu d'un mot. Il a maintenant la place d'aller au bout, et un résumé qui serait malgré tout interrompu le dit et propose <b>Réessayer</b>, au lieu d'être conservé comme s'il était complet.</li>
+  <li><b>Obtenir la transcription</b> repart maintenant de zéro : elle relit les sous-titres de la vidéo et écrit un nouveau résumé, au lieu d'afficher ce qui avait été enregistré. Ouvrir une vidéo depuis les vidéos récentes, revenir en arrière ou changer de langue réutilisent toujours ce qui est enregistré, et restent donc instantanés.</li>
+</ul>
+
+<h2>Résumés et reconnaissance vocale sur Amazon Bedrock <time datetime="2026-12-02">2 décembre 2026</time></h2>
+<ul>
+  <li>Les résumés sont écrits par Claude Haiku (Anthropic) sur Amazon Bedrock, avec Gemma sur Cloudflare en secours. Pour les vidéos sans sous-titres, le son est transcrit par Whisper, et par Voxtral (Mistral AI) quand le quota gratuit quotidien de Whisper est épuisé. Résumés et transcriptions ne dépendent donc plus du quota gratuit quotidien de Cloudflare.</li>
+  <li>Le son est découpé en courts morceaux et on indique à chacun la langue de la vidéo, ce qui corrige des morceaux qui revenaient en anglais.</li>
+</ul>
+
+<h2>Pas seulement YouTube <time datetime="2026-12-01">1 décembre 2026</time></h2>
+<ul>
+  <li>Collez un lien Vimeo, TikTok, Dailymotion, TED, X, Instagram, Facebook, Twitch, Loom, Rumble, SoundCloud, LinkedIn, Reddit, Streamable, Bilibili, ARTE, Internet Archive, Kick ou Bluesky, en plus de YouTube. Les sous-titres sont utilisés quand la vidéo en a ; sinon, sa bande-son est transcrite.</li>
+  <li>Les vidéos YouTube restent lisibles quand YouTube refuse les requêtes venant de serveurs : le site essaie plusieurs moyens à la suite.</li>
+</ul>
+
+<h2>{{name}} est en ligne <time datetime="2026-12-01">1 décembre 2026</time></h2>
+<ul>
+  <li>Collez un lien de vidéo, ou remplacez <code>youtube.com</code> par l'adresse de ce site dans n'importe quel lien YouTube, et lisez toute la <b>transcription</b> avec ses repères de temps et un court <b>résumé par IA</b> dont chaque point renvoie à l'instant d'où il vient.</li>
+  <li>Le résumé peut être écrit dans l'une des 12 langues ; le site lui-même existe en anglais, français, espagnol, portugais, allemand, néerlandais, italien, polonais, arabe, hébreu, chinois et japonais.</li>
+  <li>Le lecteur vidéo ne se charge que quand vous appuyez sur « Lire la vidéo », en mode de confidentialité renforcée de YouTube, et la ligne en cours est surlignée. Copiez la transcription, ou téléchargez-la en TXT (avec ou sans repères de temps) ou en sous-titres SRT.</li>
+  <li>Pas de compte, pas de publicité, pas de suivi. Vos vidéos récentes ne sont gardées que dans votre propre navigateur, et vous pouvez les effacer à tout moment.</li>
+  <li>Revu côté sécurité avant le lancement (OWASP Top 10) : adresses à lire fixées d'avance, pour qu'un lien ne puisse pas faire ouvrir une adresse quelconque au site, limites par visiteur, limites de taille et délais d'attente, et texte de l'IA affiché en texte brut.</li>
+</ul>

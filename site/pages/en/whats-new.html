@@ -1,0 +1,36 @@
+<!--
+title: What's new – {{name}}
+description: The latest improvements to {{name}}, the free video transcript and AI summary tool: new video sites, better summaries and fixes, newest first.
+published: 2026-12-01
+modified: 2026-12-03
+-->
+<h1>What's new</h1>
+<p class="lead">{{name}} is improved often. The newest changes come first.<!-- source:on --> The complete history is on <a href="{{source}}/commits/main">GitHub</a>.<!-- /source:on --></p>
+
+<h2>Richer summaries <time datetime="2026-12-03">3 December 2026</time></h2>
+<ul>
+  <li>A summary now opens with the gist, then lists the <b>main topics</b> in the video's order, the <b>best tips</b>, what is <b>worth remembering</b> (facts, figures, definitions, warnings) and, only when the speaker really asks viewers to do something, the <b>calls to action</b>. Concrete details such as names and numbers are kept.</li>
+  <li><b>Long videos:</b> summaries of long videos were sometimes cut off in the middle of a word. They now have room to finish, and a summary that is ever stopped short says so and offers <b>Try again</b> instead of being kept as if it were complete.</li>
+  <li><b>Get transcript</b> now starts over: it reads the video's subtitles again and writes a new summary, instead of showing what was saved earlier. Opening a video from Recent videos, going Back or changing the language still reuse what is saved, so they stay instant.</li>
+</ul>
+
+<h2>Summaries and speech recognition on Amazon Bedrock <time datetime="2026-12-02">2 December 2026</time></h2>
+<ul>
+  <li>Summaries are written by Claude Haiku (Anthropic) on Amazon Bedrock, with Gemma on Cloudflare as a backup. For videos without subtitles, the audio is transcribed by Whisper, and by Voxtral (Mistral AI) when Whisper's free daily allowance is used up. So summaries and transcriptions no longer depend on Cloudflare's free daily allowance.</li>
+  <li>The audio is cut into short pieces and each one is told the video's language, which fixes pieces that came back in English.</li>
+</ul>
+
+<h2>Not only YouTube <time datetime="2026-12-01">1 December 2026</time></h2>
+<ul>
+  <li>Paste a link from Vimeo, TikTok, Dailymotion, TED, X, Instagram, Facebook, Twitch, Loom, Rumble, SoundCloud, LinkedIn, Reddit, Streamable, Bilibili, ARTE, the Internet Archive, Kick or Bluesky, as well as YouTube. Subtitles are used when the video has them; when it has none, its audio is transcribed.</li>
+  <li>YouTube videos can still be read when YouTube refuses requests from servers: the site tries several ways in turn.</li>
+</ul>
+
+<h2>{{name}} is online <time datetime="2026-12-01">1 December 2026</time></h2>
+<ul>
+  <li>Paste a video link, or replace <code>youtube.com</code> with this site's address in any YouTube link, and read the whole <b>transcript</b> with timestamps and a short <b>AI summary</b> whose points link to the moment they come from.</li>
+  <li>The summary can be written in any of 12 languages; the site itself is in English, French, Spanish, Portuguese, German, Dutch, Italian, Polish, Arabic, Hebrew, Chinese and Japanese.</li>
+  <li>The video player loads only when you press Play, in YouTube's privacy-enhanced mode, and the line being said is highlighted. Copy the transcript, or download it as TXT (with or without timestamps) or as SRT subtitles.</li>
+  <li>No account, no ads, no tracking. Your recent videos are kept in your own browser only, and you can clear them at any time.</li>
+  <li>Reviewed for security before launch (OWASP Top 10): fixed targets for fetching so a link cannot make the site open an arbitrary address, limits per visitor, size limits and timeouts, and AI text shown as plain text.</li>
+</ul>
