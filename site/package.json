@@ -9,6 +9,6 @@
     "test": "sh ../tests/run-all.sh"
   },
   "dependencies": {
-    "wrangler": "^4.163.0"
+    "wrangler": "^4.171.1"
   }
 }
